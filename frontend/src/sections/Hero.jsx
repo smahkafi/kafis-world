@@ -12,7 +12,7 @@ export default function Hero() {
   };
 
   return (
-    <section className="py-24 bg-gray-50">
+    <section id="hero" className="py-24 bg-gray-50">
       <Container>
         <div className="text-center space-y-6 max-w-2xl mx-auto">
           <h1 className="text-4xl md:text-5xl font-bold leading-tight">
