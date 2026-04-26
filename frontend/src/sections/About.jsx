@@ -1,82 +1,93 @@
-const aboutHighlights = [
-  {
-    title: "SaaS Support",
-    description:
-      "Experienced in handling real customer issues, product workflows, and support operations.",
-  },
-  {
-    title: "Product Thinking",
-    description:
-      "Able to understand user pain points and convert feedback into product improvement ideas.",
-  },
-  {
-    title: "Frontend Knowledge",
-    description:
-      "Familiar with HTML, CSS, JavaScript, React, Next.js, and browser developer tools.",
-  },
-];
+import Container from "../components/Container";
 
 export default function About() {
+  const stats = [
+    {
+      value: "2+",
+      label: "Years Experience",
+      description: "SaaS support & product understanding",
+    },
+    {
+      value: "1000+",
+      label: "Users Supported",
+      description: "Real user issue handling experience",
+    },
+    {
+      value: "SaaS",
+      label: "Core Experience",
+      description: "Support, troubleshooting & workflow analysis",
+    },
+    {
+      value: "Tech",
+      label: "Support + Dev",
+      description: "Product issue analysis with technical mindset",
+    },
+  ];
+
   return (
-    <section
-      id="about"
-      className="relative overflow-hidden bg-slate-950 px-6 py-24 text-white sm:px-10 lg:px-20"
-    >
-      <div className="absolute left-0 top-20 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl" />
-      <div className="absolute bottom-10 right-0 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
+    <section id="about" className="relative overflow-hidden bg-slate-950 py-24">
+      <div className="absolute -right-24 top-20 h-72 w-72 rounded-full bg-cyan-500/10 blur-3xl"></div>
+      <div className="absolute -left-24 bottom-10 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl"></div>
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">
-        {/* LEFT SIDE */}
-        <div>
-          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.3em] text-cyan-400">
-            About Me
-          </p>
-
-          <h2 className="mb-6 text-4xl font-bold leading-tight sm:text-5xl">
-            I build clean digital experiences with support, product, and web
-            knowledge.
-          </h2>
-
-          <p className="mb-6 text-lg leading-8 text-slate-300">
-            I am S. M. Abdulla Hil Kafi, a SaaS Technical Support professional
-            with practical experience in troubleshooting, client communication,
-            product feedback analysis, and frontend-related issue investigation.
-          </p>
-
-          <p className="text-lg leading-8 text-slate-400">
-            My goal is to combine technical support experience, product
-            understanding, and web development skills to build useful,
-            professional, and business-focused digital solutions.
-          </p>
-        </div>
-
-        {/* RIGHT SIDE CARD */}
-        <div className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-blue-950/40 backdrop-blur">
-          <div className="mb-6 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 p-6">
-            <h3 className="text-2xl font-bold">What I Focus On</h3>
-            <p className="mt-3 text-sm leading-6 text-blue-50">
-              Real user problems, clean UI, better workflows, and scalable
-              frontend structure.
+      <Container>
+        <div className="relative grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-[0.35em] text-cyan-300">
+              About Me
             </p>
+
+            <h2 className="mt-5 max-w-3xl text-4xl font-black leading-tight tracking-tight text-white md:text-6xl">
+              I build, support & improve digital products
+            </h2>
+
+            <div className="mt-8 rounded-3xl border border-cyan-400/20 bg-white/[0.06] p-7 shadow-2xl shadow-cyan-950/20 backdrop-blur">
+              <p className="text-lg leading-9 text-slate-200">
+                আমি একজন{" "}
+                <span className="font-semibold text-white">
+                  Technical Support Engineer
+                </span>
+                , যার ২+ বছরের SaaS experience আছে। আমি real user problem
+                solve করি, system analyze করি, এবং product improve করার জন্য
+                dev team এর সাথে কাজ করি।
+              </p>
+
+              <p className="mt-5 text-lg leading-9 text-slate-200">
+                এখন আমি{" "}
+                <span className="font-semibold text-cyan-300">
+                  Business Analysis, Product Thinking
+                </span>{" "}
+                এবং{" "}
+                <span className="font-semibold text-cyan-300">
+                  System Design
+                </span>{" "}
+                এর দিকে focus করছি — যাতে শুধু problem solve না, বরং product
+                better করা যায়।
+              </p>
+            </div>
           </div>
 
-          <div className="space-y-4">
-            {aboutHighlights.map((item) => (
+          <div className="grid gap-5 sm:grid-cols-2">
+            {stats.map((item) => (
               <div
-                key={item.title}
-                className="rounded-2xl border border-white/10 bg-slate-900/80 p-5 transition hover:border-cyan-400/40 hover:bg-slate-900"
+                key={item.label}
+                className="rounded-3xl border border-white/10 bg-white/[0.05] p-6 shadow-lg shadow-slate-950/30 backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-cyan-400/40 hover:bg-cyan-400/[0.06]"
               >
-                <h4 className="mb-2 text-lg font-semibold text-white">
-                  {item.title}
-                </h4>
-                <p className="text-sm leading-6 text-slate-400">
+                <h3 className="text-4xl font-black text-white">
+                  {item.value}
+                </h3>
+
+                <p className="mt-4 text-base font-semibold text-cyan-200">
+                  {item.label}
+                </p>
+
+                <p className="mt-2 text-sm leading-6 text-slate-400">
                   {item.description}
                 </p>
               </div>
             ))}
           </div>
         </div>
-      </div>
+      </Container>
     </section>
   );
 }

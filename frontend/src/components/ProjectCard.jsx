@@ -1,25 +1,47 @@
-export default function ProjectCard({ title, description, techStack = [] }) {
+"use client";
+
+import Link from "next/link";
+
+export default function ProjectCard({ project }) {
   return (
-    <div className="group rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:shadow-xl">
-      <div className="mb-5 h-32 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700"></div>
+    <div className="group overflow-hidden rounded-3xl border border-white/10 bg-slate-900/70 shadow-2xl transition hover:-translate-y-2">
+      
+      {/* IMAGE */}
+      <div className="relative h-52 w-full overflow-hidden bg-slate-800">
+        <img
+          src={project.image || "/no-image.png"}
+          alt={project.title}
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+        />
+      </div>
 
-      <h3 className="text-xl font-bold text-gray-900 group-hover:text-blue-600">
-        {title}
-      </h3>
+      {/* CONTENT */}
+      <div className="p-6">
+        <h3 className="text-xl font-bold text-white">
+          {project.title}
+        </h3>
 
-      <p className="mt-3 text-sm leading-6 text-gray-600">
-        {description}
-      </p>
+        <p className="mt-2 text-slate-300 text-sm">
+          {project.description}
+        </p>
 
-      <div className="mt-5 flex flex-wrap gap-2">
-        {techStack.map((tech) => (
-          <span
-            key={tech}
-            className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700"
-          >
-            {tech}
-          </span>
-        ))}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {project.technologies?.map((tech, i) => (
+            <span
+              key={i}
+              className="px-3 py-1 text-xs rounded-full bg-white/10 text-white"
+            >
+              {tech}
+            </span>
+          ))}
+        </div>
+
+        <Link
+          href={`/projects/${project.id}`}
+          className="inline-block mt-5 text-cyan-400 text-sm font-semibold hover:underline"
+        >
+          View Details →
+        </Link>
       </div>
     </div>
   );
