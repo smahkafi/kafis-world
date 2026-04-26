@@ -1,12 +1,14 @@
+import "./globals.css";
+
 export const metadata = {
   title: "Kafi's World",
-  description: "Production Ready SaaS Application",
+  description: "Portfolio Website",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className="bg-white text-black">
+      <body>
         {children}
       </body>
     </html>

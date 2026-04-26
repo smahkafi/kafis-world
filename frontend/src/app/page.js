@@ -1,9 +1,9 @@
+import Button from "../components/Button";
+
 export default function Home() {
   return (
-    <main className="flex items-center justify-center min-h-screen">
-      <h1 className="text-3xl font-bold">
-        Welcome to Kafi's World 🚀
-      </h1>
+    <main className="flex min-h-screen items-center justify-center">
+      <Button>Click Me</Button>
     </main>
   );
 }
