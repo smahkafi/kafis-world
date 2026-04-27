@@ -63,7 +63,6 @@ export default function AdminProjectsPage() {
     }
   };
 
-  // 🔥 OPEN MODAL
   const openDeleteModal = (project) => {
     setDeleteModal({
       isOpen: true,
@@ -71,16 +70,15 @@ export default function AdminProjectsPage() {
     });
   };
 
-  // ❌ CLOSE MODAL
   const closeDeleteModal = () => {
     if (isDeleting) return;
+
     setDeleteModal({
       isOpen: false,
       project: null,
     });
   };
 
-  // ✅ CONFIRM DELETE
   const confirmDelete = async () => {
     if (!deleteModal.project) return;
 
@@ -90,50 +88,59 @@ export default function AdminProjectsPage() {
 
     if (res.success) {
       await loadProjects();
-      closeDeleteModal();
+      setDeleteModal({
+        isOpen: false,
+        project: null,
+      });
     }
 
     setIsDeleting(false);
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 p-6 text-white">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <p className="text-sm font-medium uppercase tracking-[0.3em] text-blue-400">
+    <div className="min-h-screen w-full overflow-x-hidden bg-slate-950 px-3 py-6 text-white sm:px-6">
+      <div className="mx-auto w-full max-w-7xl overflow-hidden">
+        <div className="mb-6 flex w-full flex-col gap-4 sm:mb-8 md:flex-row md:items-center md:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-blue-400 sm:text-sm sm:tracking-[0.3em]">
               Admin Panel
             </p>
-            <h1 className="mt-2 text-3xl font-bold">Manage Projects</h1>
-            <p className="mt-2 text-sm text-slate-400">
+
+            <h1 className="mt-2 break-words text-2xl font-bold sm:text-3xl">
+              Manage Projects
+            </h1>
+
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">
               Manage visibility, featured status, and display order.
             </p>
           </div>
 
           <Link
             href="/admin/projects/create"
-            className="inline-flex w-fit items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="inline-flex w-full max-w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 sm:w-fit sm:px-5"
           >
             + Add New Project
           </Link>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/20">
+        <div className="w-full space-y-4 rounded-2xl border border-white/10 bg-slate-900/80 p-3 shadow-2xl shadow-black/20 sm:p-6">
           <div className="border-b border-white/10 pb-4">
-            <h2 className="text-xl font-semibold">Project List</h2>
+            <h2 className="text-lg font-semibold sm:text-xl">Project List</h2>
           </div>
 
           {projects.length === 0 ? (
-            <p className="text-slate-400">Loading projects...</p>
+            <p className="text-sm text-slate-400">Loading projects...</p>
           ) : (
             projects.map((project) => (
               <div
                 key={project._id}
-                className="flex flex-col justify-between gap-4 rounded-xl border border-white/10 bg-slate-800/80 p-4 md:flex-row md:items-center"
+                className="flex w-full min-w-0 flex-col gap-4 rounded-xl border border-white/10 bg-slate-800/80 p-3 sm:p-4 md:flex-row md:items-center md:justify-between"
               >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-lg font-semibold">{project.title}</h2>
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <h2 className="max-w-full break-words text-base font-semibold leading-6 sm:text-lg">
+                      {project.title}
+                    </h2>
 
                     {project.category && (
                       <span className="rounded-full bg-slate-700 px-3 py-1 text-xs text-slate-300">
@@ -154,16 +161,16 @@ export default function AdminProjectsPage() {
                     )}
                   </div>
 
-                  <p className="mt-1 max-w-2xl text-sm text-slate-400">
+                  <p className="mt-2 line-clamp-3 max-w-full break-words text-sm leading-6 text-slate-400">
                     {project.description}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
                   <select
                     value={project.order}
                     onChange={(e) => handleOrderChange(project, e.target.value)}
-                    className="w-20 rounded-lg border border-white/10 bg-slate-700 px-3 py-2 text-white outline-none"
+                    className="h-10 min-w-0 rounded-lg border border-white/10 bg-slate-700 px-3 text-sm text-white outline-none sm:w-20"
                   >
                     {projects.map((_, index) => (
                       <option key={index + 1} value={index + 1}>
@@ -174,7 +181,7 @@ export default function AdminProjectsPage() {
 
                   <button
                     onClick={() => handleToggleVisibility(project)}
-                    className={`rounded-lg px-4 py-2 text-sm font-medium ${
+                    className={`h-10 min-w-0 rounded-lg px-2 text-xs font-semibold sm:px-4 sm:text-sm ${
                       project.isVisible ? "bg-green-600" : "bg-red-600"
                     }`}
                   >
@@ -183,7 +190,7 @@ export default function AdminProjectsPage() {
 
                   <button
                     onClick={() => handleToggleFeatured(project)}
-                    className={`rounded-lg px-4 py-2 text-sm font-medium ${
+                    className={`h-10 min-w-0 rounded-lg px-2 text-xs font-semibold sm:px-4 sm:text-sm ${
                       project.featured ? "bg-blue-600" : "bg-gray-600"
                     }`}
                   >
@@ -192,14 +199,14 @@ export default function AdminProjectsPage() {
 
                   <Link
                     href={`/admin/projects/edit/${project._id}`}
-                    className="rounded-lg bg-yellow-500 px-4 py-2 text-sm font-medium text-black hover:bg-yellow-600"
+                    className="flex h-10 min-w-0 items-center justify-center rounded-lg bg-yellow-500 px-2 text-xs font-semibold text-black hover:bg-yellow-600 sm:px-4 sm:text-sm"
                   >
                     Edit
                   </Link>
 
                   <button
                     onClick={() => openDeleteModal(project)}
-                    className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                    className="h-10 min-w-0 rounded-lg bg-red-600 px-2 text-xs font-semibold text-white hover:bg-red-700 sm:px-4 sm:text-sm"
                   >
                     Delete
                   </button>
@@ -210,27 +217,26 @@ export default function AdminProjectsPage() {
         </div>
       </div>
 
-      {/* 🔥 DELETE MODAL */}
       {deleteModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur">
-          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden bg-black/70 px-4 backdrop-blur">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-xl sm:p-6">
             <h2 className="text-xl font-semibold text-white">
               Delete Project
             </h2>
 
-            <p className="mt-3 text-sm text-slate-400">
-              Are you sure you want to delete "
-              <span className="text-white font-medium">
+            <p className="mt-3 break-words text-sm leading-6 text-slate-400">
+              Are you sure you want to delete{" "}
+              <span className="font-medium text-white">
                 {deleteModal.project?.title}
               </span>
-              "?
+              ?
             </p>
 
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:justify-end">
               <button
                 onClick={closeDeleteModal}
                 disabled={isDeleting}
-                className="rounded-lg bg-gray-700 px-4 py-2 text-sm text-white hover:bg-gray-600 disabled:opacity-50"
+                className="rounded-lg bg-gray-700 px-4 py-2 text-sm text-white hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -238,7 +244,7 @@ export default function AdminProjectsPage() {
               <button
                 onClick={confirmDelete}
                 disabled={isDeleting}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isDeleting ? "Deleting..." : "Confirm"}
               </button>
