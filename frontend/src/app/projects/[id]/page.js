@@ -4,20 +4,26 @@ import Container from "../../../components/Container";
 
 async function getProject(id) {
   try {
-    const res = await fetch(`http://localhost:5000/api/projects/${id}`, {
+    const res = await fetch("http://localhost:5000/api/projects/public", {
       cache: "no-store",
     });
 
     const data = await res.json();
+    const projects = data?.data || [];
 
-    return data?.data || null;
+    const project = projects.find((p) => {
+      return String(p._id) === String(id) || String(p.slug) === String(id);
+    });
+
+    return project || null;
   } catch (error) {
     return null;
   }
 }
 
 export default async function ProjectDetailsPage({ params }) {
-  const { id } = await params;
+  const resolvedParams = await params;
+  const id = resolvedParams.id;
 
   const project = await getProject(id);
 

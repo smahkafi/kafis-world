@@ -3,7 +3,7 @@ import ProjectCard from "../../components/ProjectCard";
 
 async function getProjects() {
   try {
-    const res = await fetch("http://localhost:5000/api/projects", {
+    const res = await fetch("http://localhost:5000/api/projects/public", {
       cache: "no-store",
     });
 
@@ -38,7 +38,7 @@ export default async function ProjectsPage() {
         </div>
 
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {projects.map((project) => (
+          {visibleProjects.map((project) => (
             <ProjectCard key={project._id} project={project} />
           ))}
         </div>
