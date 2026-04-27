@@ -24,6 +24,37 @@ export const getAllProjects = async () => {
   }
 };
 
+// GET SINGLE PROJECT
+export const getSingleProject = async (id) => {
+  try {
+    const res = await fetch(`${BASE_URL}/projects/${id}`);
+    const data = await res.json();
+    return data;
+  } catch (error) {
+    console.error("Failed to fetch single project:", error);
+    return { success: false, data: null };
+  }
+};
+
+// CREATE PROJECT
+export const createProject = async (projectData) => {
+  try {
+    const res = await fetch(`${BASE_URL}/projects`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(projectData),
+    });
+
+    const data = await res.json();
+    return data;
+  } catch (error) {
+    console.error("Failed to create project:", error);
+    return { success: false };
+  }
+};
+
 // UPDATE PROJECT
 export const updateProject = async (id, updateData) => {
   try {
@@ -43,7 +74,7 @@ export const updateProject = async (id, updateData) => {
   }
 };
 
-// 🔥 ORDER UPDATE (IMPORTANT)
+// ORDER UPDATE
 export const updateProjectOrder = async (id, order) => {
   try {
     const res = await fetch(`${BASE_URL}/projects/${id}/order`, {
@@ -59,5 +90,20 @@ export const updateProjectOrder = async (id, order) => {
   } catch (error) {
     console.error("Failed to update project order:", error);
     return { success: false, data: [] };
+  }
+};
+
+// DELETE PROJECT
+export const deleteProject = async (id) => {
+  try {
+    const res = await fetch(`${BASE_URL}/projects/${id}`, {
+      method: "DELETE",
+    });
+
+    const data = await res.json();
+    return data;
+  } catch (error) {
+    console.error("Failed to delete project:", error);
+    return { success: false };
   }
 };
