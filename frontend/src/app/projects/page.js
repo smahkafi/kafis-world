@@ -1,11 +1,24 @@
 import Container from "../../components/Container";
 import ProjectCard from "../../components/ProjectCard";
-import { projectsData } from "../../lib/projectsData";
 
-export default function ProjectsPage() {
-  const visibleProjects = projectsData
-    .filter((project) => project.isVisible)
-    .sort((a, b) => a.order - b.order);
+async function getProjects() {
+  try {
+    const res = await fetch("http://localhost:5000/api/projects", {
+      cache: "no-store",
+    });
+
+    const data = await res.json();
+
+    return data?.data || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+export default async function ProjectsPage() {
+  const projects = await getProjects();
+
+  const visibleProjects = projects.sort((a, b) => a.order - b.order);
 
   return (
     <main className="min-h-screen bg-slate-950 pt-28 pb-20">
@@ -25,8 +38,8 @@ export default function ProjectsPage() {
         </div>
 
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {visibleProjects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
+          {projects.map((project) => (
+            <ProjectCard key={project._id} project={project} />
           ))}
         </div>
       </Container>

@@ -1,14 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
 import Container from "../../../components/Container";
-import { projectsData } from "../../../lib/projectsData";
+
+async function getProject(id) {
+  try {
+    const res = await fetch(`http://localhost:5000/api/projects/${id}`, {
+      cache: "no-store",
+    });
+
+    const data = await res.json();
+
+    return data?.data || null;
+  } catch (error) {
+    return null;
+  }
+}
 
 export default async function ProjectDetailsPage({ params }) {
   const { id } = await params;
 
-  const project = projectsData.find(
-    (item) => item.id === id && item.isVisible
-  );
+  const project = await getProject(id);
 
   if (!project) {
     return (
@@ -52,7 +63,7 @@ export default async function ProjectDetailsPage({ params }) {
           <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.05] shadow-2xl shadow-slate-950/40 backdrop-blur">
             <div className="relative h-80 w-full overflow-hidden bg-slate-800 md:h-[430px]">
               <Image
-                src={project.image}
+                src={project.image || "/no-image.png"}
                 alt={project.title}
                 fill
                 priority

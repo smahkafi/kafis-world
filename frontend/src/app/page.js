@@ -2,18 +2,35 @@ import Hero from "../sections/Hero";
 import About from "../sections/About";
 import Projects from "../sections/Projects";
 import Contact from "../sections/Contact";
-import { sectionsData } from "../lib/sectionsData";
 
-export default function HomePage() {
-  // ✅ visible + sorted sections
-  const visibleSections = sectionsData
+async function getSections() {
+  try {
+    const res = await fetch(
+      "http://localhost:5000/api/settings/public/home_sections",
+      {
+        cache: "no-store",
+      }
+    );
+
+    const data = await res.json();
+
+    return data?.data?.value || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+export default async function HomePage() {
+  const sections = await getSections();
+
+  const visibleSections = sections
     .filter((section) => section.isVisible)
     .sort((a, b) => a.order - b.order);
 
   return (
     <main className="bg-slate-950">
       {visibleSections.map((section) => {
-        switch (section.id) {
+        switch (section.key) {
           case "hero":
             return <Hero key="hero" />;
           case "about":

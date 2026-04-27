@@ -1,16 +1,25 @@
 import Container from "../components/Container";
 import ProjectCard from "../components/ProjectCard";
-import { projectsData } from "../lib/projectsData";
 import Link from "next/link";
 
-export default function Projects() {
-  // ✅ only visible projects
-  const visibleProjects = projectsData.filter(
-    (project) => project.isVisible
-  );
+async function getProjects() {
+  try {
+    const res = await fetch("http://localhost:5000/api/projects", {
+      cache: "no-store",
+    });
 
-  // ✅ only featured projects
-  const featuredProjects = visibleProjects
+    const data = await res.json();
+
+    return data?.data || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+export default async function Projects() {
+  const projects = await getProjects();
+
+  const featuredProjects = projects
     .filter((project) => project.featured)
     .sort((a, b) => a.order - b.order);
 
@@ -30,11 +39,10 @@ export default function Projects() {
           </p>
         </div>
 
-        {/* Projects Grid */}
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {featuredProjects.map((project) => (
             <div
-              key={project.id}
+              key={project._id}
               className="transition duration-300 hover:-translate-y-1"
             >
               <ProjectCard project={project} />
@@ -42,7 +50,6 @@ export default function Projects() {
           ))}
         </div>
 
-        {/* View All Button */}
         <div className="text-center mt-14">
           <Link
             href="/projects"

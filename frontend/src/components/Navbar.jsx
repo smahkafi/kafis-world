@@ -1,8 +1,26 @@
 "use client";
 
-import { sectionsData } from "../lib/sectionsData";
+import { useEffect, useState } from "react";
 
 export default function Navbar() {
+  const [sections, setSections] = useState([]);
+
+  useEffect(() => {
+    const fetchSections = async () => {
+      try {
+        const res = await fetch(
+          "http://localhost:5000/api/settings/public/home_sections"
+        );
+        const data = await res.json();
+        setSections(data?.data?.value || []);
+      } catch (error) {
+        setSections([]);
+      }
+    };
+
+    fetchSections();
+  }, []);
+
   const scrollToSection = (id) => {
     const section = document.getElementById(id);
     if (section) {
@@ -10,8 +28,7 @@ export default function Navbar() {
     }
   };
 
-  // ✅ visible + ordered sections
-  const navItems = sectionsData
+  const navItems = sections
     .filter((section) => section.isVisible)
     .sort((a, b) => a.order - b.order);
 
@@ -31,11 +48,11 @@ export default function Navbar() {
         <ul className="flex gap-6 text-sm font-medium text-slate-200">
           {navItems.map((item) => (
             <li
-              key={item.id}
-              onClick={() => scrollToSection(item.id)}
+              key={item.key}
+              onClick={() => scrollToSection(item.key)}
               className="cursor-pointer capitalize hover:text-blue-400"
             >
-              {item.name}
+              {item.key}
             </li>
           ))}
         </ul>
