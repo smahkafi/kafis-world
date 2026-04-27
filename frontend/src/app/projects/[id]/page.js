@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import Container from "../../../components/Container";
 
@@ -19,6 +18,20 @@ async function getProject(id) {
   } catch (error) {
     return null;
   }
+}
+
+function getImageUrl(image) {
+  if (!image) return "/no-image.png";
+
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    return image;
+  }
+
+  if (image.startsWith("/uploads")) {
+    return `http://localhost:5000${image}`;
+  }
+
+  return image;
 }
 
 export default async function ProjectDetailsPage({ params }) {
@@ -68,13 +81,10 @@ export default async function ProjectDetailsPage({ params }) {
 
           <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.05] shadow-2xl shadow-slate-950/40 backdrop-blur">
             <div className="relative h-80 w-full overflow-hidden bg-slate-800 md:h-[430px]">
-              <Image
-                src={project.image || "/no-image.png"}
+              <img
+                src={getImageUrl(project.image)}
                 alt={project.title}
-                fill
-                priority
-                sizes="(max-width: 768px) 100vw, 1200px"
-                className="object-cover"
+                className="h-full w-full object-cover"
               />
             </div>
 
@@ -91,9 +101,10 @@ export default async function ProjectDetailsPage({ params }) {
                 {project.subtitle}
               </p>
 
-              <p className="mt-6 max-w-3xl text-base leading-8 text-slate-400">
-                {project.description}
-              </p>
+              <div
+                className="mt-6 max-w-3xl text-base leading-8 text-slate-400"
+                dangerouslySetInnerHTML={{ __html: project.description }}
+              />
 
               <div className="mt-8 flex flex-wrap gap-3">
                 {project.technologies?.map((tech) => (

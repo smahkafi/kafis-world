@@ -20,24 +20,44 @@ export default function EditProjectPage() {
   });
 
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [preview, setPreview] = useState("");
+
+  const getImageUrl = (image) => {
+    if (!image) return "";
+
+    if (image.startsWith("http://") || image.startsWith("https://")) {
+      return image;
+    }
+
+    if (image.startsWith("/uploads")) {
+      return `http://localhost:5000${image}`;
+    }
+
+    return image;
+  };
 
   useEffect(() => {
     const loadProject = async () => {
       const res = await getSingleProject(params.id);
 
       if (res.success && res.data) {
+        const imageValue = res.data.image || "";
+
         setFormData({
           title: res.data.title || "",
           subtitle: res.data.subtitle || "",
           description: res.data.description || "",
           category: res.data.category || "",
-          image: res.data.image || "",
+          image: imageValue,
           technologies: Array.isArray(res.data.technologies)
             ? res.data.technologies.join(", ")
             : "",
           featured: res.data.featured || false,
           isVisible: res.data.isVisible ?? true,
         });
+
+        setPreview(getImageUrl(imageValue));
       }
 
       setLoading(false);
@@ -55,6 +75,42 @@ export default function EditProjectPage() {
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
+
+    if (name === "image") {
+      setPreview(getImageUrl(value));
+    }
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+
+    const data = new FormData();
+    data.append("image", file);
+
+    try {
+      const res = await fetch("http://localhost:5000/api/upload/project-image", {
+        method: "POST",
+        body: data,
+      });
+
+      const result = await res.json();
+
+      if (result.success) {
+        setFormData((prev) => ({
+          ...prev,
+          image: result.data.path,
+        }));
+
+        setPreview(result.data.fullUrl);
+      }
+    } catch (error) {
+      console.error("Image upload failed:", error);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const generateSlug = (title) => {
@@ -181,6 +237,55 @@ export default function EditProjectPage() {
                 onChange={handleInputChange}
                 className="w-full min-w-0 rounded-xl border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
+
+              <p className="mt-2 text-xs text-slate-500">
+                Upload করলে এই path auto fill হবে। চাইলে manual URL/path দিতেও পারবে।
+              </p>
+            </div>
+
+            <div className="w-full md:col-span-2">
+              <label className="mb-2 block text-sm font-medium text-slate-300">
+                Upload Project Image
+              </label>
+
+              <div className="rounded-2xl border-2 border-dashed border-blue-500/40 bg-slate-950/70 p-5 text-center transition hover:border-blue-400/70">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageUpload}
+                  className="mx-auto block w-full cursor-pointer rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700"
+                />
+
+                <div className="mt-4 rounded-xl border border-cyan-400/20 bg-cyan-400/5 px-4 py-3 text-left">
+                  <p className="text-sm font-semibold text-cyan-300">
+                    Recommended image size for project details
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    Ratio: <span className="text-slate-200">16:9</span> —
+                    Best: <span className="text-slate-200">1200 × 675 px</span> —
+                    Minimum: <span className="text-slate-200">800 × 450 px</span>
+                  </p>
+                </div>
+
+                {uploading && (
+                  <p className="mt-3 text-sm font-medium text-blue-400">
+                    Uploading image...
+                  </p>
+                )}
+
+                {preview && (
+                  <div className="mt-4">
+                    <p className="mb-2 text-sm text-slate-400">
+                      Image Preview
+                    </p>
+                    <img
+                      src={preview}
+                      alt="Project preview"
+                      className="mx-auto h-44 w-full max-w-sm rounded-xl border border-white/10 object-cover"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="w-full md:col-span-2">

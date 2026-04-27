@@ -161,9 +161,10 @@ export default function AdminProjectsPage() {
                     )}
                   </div>
 
-                  <p className="mt-2 line-clamp-3 max-w-full break-words text-sm leading-6 text-slate-400">
-                    {project.description}
-                  </p>
+                  <div
+  className="mt-2 line-clamp-3 max-w-full break-words text-sm leading-6 text-slate-400"
+  dangerouslySetInnerHTML={{ __html: project.description }}
+/>
                 </div>
 
                 <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
