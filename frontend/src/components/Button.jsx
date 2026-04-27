@@ -1,9 +1,27 @@
-export default function Button({ children, type = "button", className = "", onClick }) {
+export default function Button({
+  children,
+  type = "button",
+  className = "",
+  onClick,
+}) {
   return (
     <button
       type={type}
       onClick={onClick}
-      className={`rounded-full bg-blue-600 px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-all duration-300 hover:-translate-y-1 hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/40 ${className}`}
+      className={`cursor-pointer rounded-full px-7 py-3 text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${className}`}
+      style={{
+        backgroundColor: "var(--site-button-color, #2563eb)",
+        boxShadow:
+          "0 10px 25px color-mix(in srgb, var(--site-button-color, #2563eb) 30%, transparent)",
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.backgroundColor =
+          "var(--site-hover-color, #1d4ed8)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.backgroundColor =
+          "var(--site-button-color, #2563eb)";
+      }}
     >
       {children}
     </button>

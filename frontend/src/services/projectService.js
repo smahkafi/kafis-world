@@ -3,7 +3,7 @@ const BASE_URL = "http://localhost:5000/api";
 // PUBLIC PROJECTS
 export const getPublicProjects = async () => {
   try {
-    const res = await fetch(`${BASE_URL}/projects/public`);
+    const res = await fetch(`${BASE_URL}/projects`);
     const data = await res.json();
     return data;
   } catch (error) {

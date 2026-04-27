@@ -3,27 +3,38 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
+
 export default function Navbar() {
   const [sections, setSections] = useState([]);
+  const [logoUrl, setLogoUrl] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
-    const fetchSections = async () => {
+    const fetchNavbarData = async () => {
       try {
-        const res = await fetch(
-          "http://localhost:5000/api/settings/public/home_sections"
+        const sectionsRes = await fetch(
+          `${API_BASE}/settings/public/home_sections`
         );
-        const data = await res.json();
-        setSections(data?.data?.value || []);
+        const sectionsData = await sectionsRes.json();
+
+        setSections(sectionsData?.data?.value || []);
+
+        const settingsRes = await fetch(`${API_BASE}/settings/public`);
+        const settingsData = await settingsRes.json();
+
+        setLogoUrl(settingsData?.data?.logo_url || "");
       } catch (error) {
         setSections([]);
+        setLogoUrl("");
       }
     };
 
-    fetchSections();
+    fetchNavbarData();
   }, []);
 
   const goToHome = () => {
@@ -55,12 +66,23 @@ export default function Navbar() {
     <nav className="sticky top-0 z-50 w-full overflow-x-hidden border-b border-white/10 bg-slate-950/90 backdrop-blur">
       <div className="mx-auto w-full max-w-7xl px-4">
         <div className="flex w-full items-center justify-between gap-4 py-4">
-          <h1
+          <button
+            type="button"
             onClick={goToHome}
-            className="shrink-0 cursor-pointer text-base font-bold text-white sm:text-lg"
+            className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left"
           >
-            Kafi<span className="text-blue-400">'s</span> World
-          </h1>
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt="Kafi's World"
+                className="h-10 w-auto object-contain"
+              />
+            ) : (
+              <span className="block text-base font-bold text-white sm:text-lg">
+                Kafi<span className="text-blue-400">'s</span> World
+              </span>
+            )}
+          </button>
 
           <button
             type="button"

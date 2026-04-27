@@ -29,19 +29,31 @@ export default function Projects() {
   return (
     <section id="projects" className="py-20">
       <Container>
-        <h2 className="text-3xl font-bold text-center mb-10 text-white">
-          Featured Projects
-        </h2>
+        <div className="mb-12 text-center">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.35em] text-cyan-400">
+            Projects
+          </p>
 
-        <div className="grid md:grid-cols-3 gap-6">
+          <h2 className="text-3xl font-bold text-white md:text-4xl">
+            Featured Projects
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-300">
+            A selected collection of my practical work, including SaaS support,
+            full-stack development, product-focused systems, and real-world
+            problem-solving projects.
+          </p>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-3">
           {projects.map((project) => (
             <ProjectCard key={project._id} project={project} />
           ))}
         </div>
 
-        <div className="text-center mt-10">
+        <div className="mt-10 text-center">
           <Link href="/projects">
-            <button className="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-full text-white">
+            <button className="rounded-full bg-blue-600 px-6 py-3 text-white hover:bg-blue-700">
               View All Projects →
             </button>
           </Link>
