@@ -42,12 +42,12 @@ export default function Hero() {
       id="hero"
       className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 py-28 text-white md:py-32"
     >
-      <div className="absolute -left-20 top-10 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl"></div>
-      <div className="absolute right-0 top-24 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl"></div>
-      <div className="absolute bottom-0 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-indigo-500/20 blur-3xl"></div>
+      <div className="absolute -left-20 top-10 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl animate-pulse"></div>
+      <div className="absolute right-0 top-24 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl animate-pulse"></div>
+      <div className="absolute bottom-0 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-indigo-500/20 blur-3xl animate-pulse"></div>
 
       <Container>
-        <div className="relative mx-auto max-w-4xl text-center">
+        <div className="relative mx-auto max-w-4xl text-center animate-[fadeInUp_0.9s_ease-out_forwards]">
           <p className="mb-6 inline-flex rounded-full border border-white/15 bg-white/10 px-5 py-2 text-sm font-semibold text-blue-100 shadow-lg shadow-blue-950/30 backdrop-blur">
             {heroLabel}
           </p>
@@ -76,6 +76,19 @@ export default function Hero() {
           </div>
         </div>
       </Container>
+
+      <style jsx>{`
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(24px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
     </section>
   );
 }

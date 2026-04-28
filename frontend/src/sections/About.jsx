@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Container from "../components/Container";
 import { getPublicSettings } from "../services/settingsService";
 
 export default function About() {
   const [settings, setSettings] = useState({});
+  const [isVisible, setIsVisible] = useState(false);
+  const aboutRef = useRef(null);
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -19,19 +21,28 @@ export default function About() {
     loadSettings();
   }, []);
 
-  // =========================
-  // TEXT SETTINGS (SAFE FALLBACK)
-  // =========================
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+        }
+      },
+      { threshold: 0.2 }
+    );
+
+    if (aboutRef.current) {
+      observer.observe(aboutRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
 
   const aboutLabel = settings.about_label || "About Me";
 
   const aboutTitle =
     settings.about_title ||
     "I build, support & improve digital products";
-
-  // =========================
-  // STATS (SAFE DYNAMIC + FALLBACK)
-  // =========================
 
   const stats = [
     {
@@ -65,12 +76,20 @@ export default function About() {
   ];
 
   return (
-    <section id="about" className="relative overflow-hidden bg-slate-950 py-24">
+    <section
+      id="about"
+      ref={aboutRef}
+      className="relative overflow-hidden bg-slate-950 py-24"
+    >
       <div className="absolute -right-24 top-20 h-72 w-72 rounded-full bg-cyan-500/10 blur-3xl"></div>
       <div className="absolute -left-24 bottom-10 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl"></div>
 
       <Container>
-        <div className="relative grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
+        <div
+          className={`relative grid items-center gap-14 transition-all duration-1000 ease-out lg:grid-cols-[1.05fr_0.95fr] ${
+            isVisible ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"
+          }`}
+        >
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.35em] text-cyan-300">
               {aboutLabel}
@@ -81,8 +100,6 @@ export default function About() {
             </h2>
 
             <div className="mt-8 rounded-3xl border border-cyan-400/20 bg-white/[0.06] p-7 shadow-2xl shadow-cyan-950/20 backdrop-blur">
-              
-              {/* ✅ SAFE STRUCTURE (SPAN PRESERVED) */}
               <p className="text-lg leading-9 text-slate-200">
                 আমি একজন{" "}
                 <span className="font-semibold text-white">
@@ -92,21 +109,23 @@ export default function About() {
                 <span className="font-semibold text-white">
                   {settings.about_highlight_2 || "২+ বছরের SaaS experience"}
                 </span>{" "}
-                আছে। আমি real user problem solve করি, system analyze করি, এবং product improve করার জন্য dev team এর সাথে কাজ করি।
+                আছে। আমি real user problem solve করি, system analyze করি, এবং
+                product improve করার জন্য dev team এর সাথে কাজ করি।
               </p>
 
               <p className="mt-5 text-lg leading-9 text-slate-200">
                 এখন আমি{" "}
                 <span className="font-semibold text-cyan-300">
-                  {settings.about_highlight_3 || "Business Analysis, Product Thinking"}
+                  {settings.about_highlight_3 ||
+                    "Business Analysis, Product Thinking"}
                 </span>{" "}
                 এবং{" "}
                 <span className="font-semibold text-cyan-300">
                   {settings.about_highlight_4 || "System Design"}
                 </span>{" "}
-                এর দিকে focus করছি — যাতে শুধু problem solve না, বরং product better করা যায়।
+                এর দিকে focus করছি — যাতে শুধু problem solve না, বরং product
+                better করা যায়।
               </p>
-
             </div>
           </div>
 
