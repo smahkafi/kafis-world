@@ -1,26 +1,66 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Container from "../components/Container";
+import { getPublicSettings } from "../services/settingsService";
 
 export default function About() {
+  const [settings, setSettings] = useState({});
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      const res = await getPublicSettings();
+
+      if (res.success && res.data) {
+        setSettings(res.data);
+      }
+    };
+
+    loadSettings();
+  }, []);
+
+  // =========================
+  // TEXT SETTINGS (SAFE FALLBACK)
+  // =========================
+
+  const aboutLabel = settings.about_label || "About Me";
+
+  const aboutTitle =
+    settings.about_title ||
+    "I build, support & improve digital products";
+
+  // =========================
+  // STATS (SAFE DYNAMIC + FALLBACK)
+  // =========================
+
   const stats = [
     {
-      value: "2+",
-      label: "Years Experience",
-      description: "SaaS support & product understanding",
+      value: settings.about_stat_1_value || "2+",
+      label: settings.about_stat_1_label || "Years Experience",
+      description:
+        settings.about_stat_1_description ||
+        "SaaS support & product understanding",
     },
     {
-      value: "1000+",
-      label: "Users Supported",
-      description: "Real user issue handling experience",
+      value: settings.about_stat_2_value || "1000+",
+      label: settings.about_stat_2_label || "Users Supported",
+      description:
+        settings.about_stat_2_description ||
+        "Real user issue handling experience",
     },
     {
-      value: "SaaS",
-      label: "Core Experience",
-      description: "Support, troubleshooting & workflow analysis",
+      value: settings.about_stat_3_value || "SaaS",
+      label: settings.about_stat_3_label || "Core Experience",
+      description:
+        settings.about_stat_3_description ||
+        "Support, troubleshooting & workflow analysis",
     },
     {
-      value: "Tech",
-      label: "Support + Dev",
-      description: "Product issue analysis with technical mindset",
+      value: settings.about_stat_4_value || "Tech",
+      label: settings.about_stat_4_label || "Support + Dev",
+      description:
+        settings.about_stat_4_description ||
+        "Product issue analysis with technical mindset",
     },
   ];
 
@@ -33,36 +73,40 @@ export default function About() {
         <div className="relative grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.35em] text-cyan-300">
-              About Me
+              {aboutLabel}
             </p>
 
             <h2 className="mt-5 max-w-3xl text-4xl font-black leading-tight tracking-tight text-white md:text-6xl">
-              I build, support & improve digital products
+              {aboutTitle}
             </h2>
 
             <div className="mt-8 rounded-3xl border border-cyan-400/20 bg-white/[0.06] p-7 shadow-2xl shadow-cyan-950/20 backdrop-blur">
+              
+              {/* ✅ SAFE STRUCTURE (SPAN PRESERVED) */}
               <p className="text-lg leading-9 text-slate-200">
                 আমি একজন{" "}
                 <span className="font-semibold text-white">
-                  Technical Support Engineer
+                  {settings.about_highlight_1 || "Technical Support Engineer"}
                 </span>
-                , যার ২+ বছরের SaaS experience আছে। আমি real user problem
-                solve করি, system analyze করি, এবং product improve করার জন্য
-                dev team এর সাথে কাজ করি।
+                , যার{" "}
+                <span className="font-semibold text-white">
+                  {settings.about_highlight_2 || "২+ বছরের SaaS experience"}
+                </span>{" "}
+                আছে। আমি real user problem solve করি, system analyze করি, এবং product improve করার জন্য dev team এর সাথে কাজ করি।
               </p>
 
               <p className="mt-5 text-lg leading-9 text-slate-200">
                 এখন আমি{" "}
                 <span className="font-semibold text-cyan-300">
-                  Business Analysis, Product Thinking
+                  {settings.about_highlight_3 || "Business Analysis, Product Thinking"}
                 </span>{" "}
                 এবং{" "}
                 <span className="font-semibold text-cyan-300">
-                  System Design
+                  {settings.about_highlight_4 || "System Design"}
                 </span>{" "}
-                এর দিকে focus করছি — যাতে শুধু problem solve না, বরং product
-                better করা যায়।
+                এর দিকে focus করছি — যাতে শুধু problem solve না, বরং product better করা যায়।
               </p>
+
             </div>
           </div>
 

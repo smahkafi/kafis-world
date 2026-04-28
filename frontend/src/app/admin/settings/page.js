@@ -15,6 +15,11 @@ export default function AdminSettingsPage() {
     text_color: "",
     button_color: "",
     hover_color: "",
+
+    hero_label: "",
+    hero_title: "",
+    hero_subtitle: "",
+    hero_button_text: "",
   });
 
   const [loading, setLoading] = useState(false);
@@ -37,6 +42,11 @@ export default function AdminSettingsPage() {
           text_color: data.data.text_color || "#e5e7eb",
           button_color: data.data.button_color || "#2563eb",
           hover_color: data.data.hover_color || "#1d4ed8",
+
+          hero_label: data.data.hero_label || "",
+          hero_title: data.data.hero_title || "",
+          hero_subtitle: data.data.hero_subtitle || "",
+          hero_button_text: data.data.hero_button_text || "",
         });
       }
     };
@@ -247,6 +257,78 @@ export default function AdminSettingsPage() {
                 </div>
               )}
 
+              <div className="rounded-3xl border border-white/10 bg-slate-900 p-6">
+                <div className="mb-5">
+                  <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-blue-300">
+                    Home Content
+                  </p>
+
+                  <h2 className="text-xl font-bold">Hero Section Settings</h2>
+
+                  <p className="mt-2 text-sm leading-6 text-slate-400">
+                    Empty রাখলে frontend-এ default Hero text show করবে।
+                  </p>
+                </div>
+
+                <div className="space-y-5">
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-300">
+                      Hero Label
+                    </label>
+                    <input
+                      type="text"
+                      name="hero_label"
+                      value={form.hero_label}
+                      onChange={handleChange}
+                      placeholder="Technical Support Engineer • Future Product Analyst"
+                      className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 text-white outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/30"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-300">
+                      Hero Title
+                    </label>
+                    <input
+                      type="text"
+                      name="hero_title"
+                      value={form.hero_title}
+                      onChange={handleChange}
+                      placeholder="Hi, I'm Kafi 👋"
+                      className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 text-white outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/30"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-300">
+                      Hero Subtitle
+                    </label>
+                    <textarea
+                      name="hero_subtitle"
+                      value={form.hero_subtitle}
+                      onChange={handleChange}
+                      placeholder="I have 2+ years of experience in SaaS Technical Support..."
+                      rows={4}
+                      className="w-full resize-none rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 text-white outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/30"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-300">
+                      Hero Button Text
+                    </label>
+                    <input
+                      type="text"
+                      name="hero_button_text"
+                      value={form.hero_button_text}
+                      onChange={handleChange}
+                      placeholder="Explore My Work"
+                      className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 text-white outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/30"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-slate-900 p-5">
                 <div>
                   <h3 className="font-bold">Custom Theme</h3>
@@ -353,11 +435,12 @@ export default function AdminSettingsPage() {
               </div>
 
               <h3 className="mt-4 text-2xl font-extrabold">
-                Portfolio Theme
+                {form.hero_title || "Portfolio Theme"}
               </h3>
 
               <p className="mt-3 text-sm leading-6 opacity-80">
-                Preview দেখে setting apply করলে কেমন দেখাবে সেটা বুঝতে পারবে।
+                {form.hero_subtitle ||
+                  "Preview দেখে setting apply করলে কেমন দেখাবে সেটা বুঝতে পারবে।"}
               </p>
 
               <button
@@ -368,7 +451,7 @@ export default function AdminSettingsPage() {
                     : "#2563eb",
                 }}
               >
-                Preview Button
+                {form.hero_button_text || "Preview Button"}
               </button>
             </div>
           </div>
@@ -444,7 +527,7 @@ function ColorInput({ label, name, value, onChange }) {
         {label}
       </label>
 
-      <div className="flex overflow-hidden rounded-2xl border border-white/10 bg-slate-900 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500/30">
+      <div className="flex overflow-hidden rounded-2xl border border-white/10 bg-slate-900 focus-within:border-blue-400 focus-within:ring-2 focus:ring-blue-500/30">
         <input
           type="color"
           value={value || "#2563eb"}

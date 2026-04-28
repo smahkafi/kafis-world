@@ -1,15 +1,41 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Container from "../components/Container";
 import Button from "../components/Button";
+import { getPublicSettings } from "../services/settingsService";
 
 export default function Hero() {
+  const [settings, setSettings] = useState({});
+
   const handleScroll = () => {
     const section = document.getElementById("projects");
     if (section) {
       section.scrollIntoView({ behavior: "smooth" });
     }
   };
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      const res = await getPublicSettings();
+
+      if (res.success && res.data) {
+        setSettings(res.data);
+      }
+    };
+
+    loadSettings();
+  }, []);
+
+  const heroLabel =
+    settings.hero_label ||
+    "Technical Support Engineer • Future Product Analyst";
+
+  const heroSubtitle =
+    settings.hero_subtitle ||
+    "I have 2+ years of experience in SaaS Technical Support, solving real user problems, working closely with developers, and improving product experience.";
+
+  const heroButtonText = settings.hero_button_text || "Explore My Work";
 
   return (
     <section
@@ -23,25 +49,23 @@ export default function Hero() {
       <Container>
         <div className="relative mx-auto max-w-4xl text-center">
           <p className="mb-6 inline-flex rounded-full border border-white/15 bg-white/10 px-5 py-2 text-sm font-semibold text-blue-100 shadow-lg shadow-blue-950/30 backdrop-blur">
-            Technical Support Engineer • Future Product Analyst
+            {heroLabel}
           </p>
 
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight md:text-6xl lg:text-7xl">
             Hi, I&apos;m{" "}
             <span className="bg-gradient-to-r from-blue-300 via-cyan-200 to-indigo-300 bg-clip-text text-transparent">
-              Kafi
+              {settings.hero_title || "Kafi"}
             </span>{" "}
             👋
           </h1>
 
           <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-blue-100/90 md:text-lg">
-            I have 2+ years of experience in SaaS Technical Support, solving
-            real user problems, working closely with developers, and improving
-            product experience.
+            {heroSubtitle}
           </p>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Button onClick={handleScroll}>Explore My Work</Button>
+            <Button onClick={handleScroll}>{heroButtonText}</Button>
 
             <a
               href="#about"
