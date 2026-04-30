@@ -264,6 +264,15 @@ export default function AdminProjectsPage() {
                     {project.featured ? "Featured" : "Not Featured"}
                   </button>
 
+                  {/* 🔥 VIEW BUTTON */}
+                  <Link
+                    href={`/projects/${project.slug}`}
+                    target="_blank"
+                    className="flex h-10 min-w-0 items-center justify-center rounded-lg bg-cyan-600 px-2 text-xs font-semibold text-white hover:bg-cyan-700 sm:px-4 sm:text-sm"
+                  >
+                    View
+                  </Link>
+
                   <Link
                     href={`/admin/projects/edit/${project._id}`}
                     className="flex h-10 min-w-0 items-center justify-center rounded-lg bg-yellow-500 px-2 text-xs font-semibold text-black hover:bg-yellow-600 sm:px-4 sm:text-sm"

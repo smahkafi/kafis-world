@@ -1,0 +1,88 @@
+import Link from "next/link";
+import Container from "../../components/Container";
+
+async function getCaseStudies() {
+  try {
+    const res = await fetch("http://localhost:5000/api/case-studies/public", {
+      cache: "no-store",
+    });
+
+    const data = await res.json();
+
+    return data?.data || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+export default async function CaseStudiesPage() {
+  const caseStudies = await getCaseStudies();
+
+  const visibleCaseStudies = caseStudies.sort((a, b) => a.order - b.order);
+
+  return (
+    <main className="min-h-screen bg-slate-950 pt-28 pb-20">
+      <Container>
+        <div className="mb-12 text-center">
+          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.35em] text-cyan-300">
+            Case Studies
+          </p>
+
+          <h1 className="text-4xl font-black text-white md:text-6xl">
+            Real Work. Real Results.
+          </h1>
+
+          <p className="mx-auto mt-5 max-w-2xl text-slate-400">
+            এখানে আমার selected case studies দেখানো হয়েছে।
+          </p>
+        </div>
+
+        {visibleCaseStudies.length === 0 ? (
+          <p className="text-center text-slate-400">
+            No case studies found.
+          </p>
+        ) : (
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {visibleCaseStudies.map((item) => (
+              <Link
+                key={item._id}
+                href={`/case-studies/${item.slug}`}
+                className="group block overflow-hidden rounded-3xl border border-white/10 bg-slate-900/80 p-5 transition hover:-translate-y-1 hover:border-cyan-400/40 hover:bg-slate-900"
+              >
+                <div className="mb-5 overflow-hidden rounded-2xl border border-white/10 bg-slate-800">
+                  <img
+                    src={
+                      item.image
+                        ? item.image.startsWith("/uploads")
+                          ? `http://localhost:5000${item.image}`
+                          : item.image
+                        : "/images/default-case-study.jpg"
+                    }
+                    alt={item.title}
+                    className="h-52 w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                </div>
+
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">
+                  {item.subtitle || "Case Study"}
+                </p>
+
+                <h2 className="text-xl font-bold text-white">
+                  {item.title}
+                </h2>
+
+                <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-400">
+                  {item.overview}
+                </p>
+
+                <span className="mt-5 inline-flex text-sm font-semibold text-cyan-300">
+                  View Case Study →
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </Container>
+    </main>
+  );
+}

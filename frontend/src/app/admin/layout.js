@@ -13,7 +13,8 @@ export default function AdminLayout({ children }) {
   const menu = [
     { name: "Dashboard", path: "/admin" },
     { name: "Projects", path: "/admin/projects" },
-    { name: "Leads", path: "/admin/leads" }, // ✅ ONLY ADD THIS
+    { name: "Case Studies", path: "/admin/case-studies" }, // ✅ NEW
+    { name: "Leads", path: "/admin/leads" },
     { name: "Hero Settings", path: "/admin/settings/home/hero" },
     { name: "About Settings", path: "/admin/settings/home/about" },
     { name: "Contact Settings", path: "/admin/settings/home/contact" },

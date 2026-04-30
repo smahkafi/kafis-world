@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Mail,
   MessageCircle,
@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Gem,
 } from "lucide-react";
+import { getPublicSettings } from "@/services/settingsService";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
@@ -49,6 +50,15 @@ const contactMethods = [
 ];
 
 export default function Contact() {
+  const [contactSettings, setContactSettings] = useState({
+    header: {
+      label: "Contact",
+      heading: "Let’s build something meaningful together.",
+      description:
+        "I am open to professional opportunities, SaaS support roles, frontend projects, product-focused work, and meaningful collaborations.",
+    },
+  });
+
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -59,6 +69,30 @@ export default function Contact() {
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [statusType, setStatusType] = useState("");
+
+  useEffect(() => {
+    const loadContactSettings = async () => {
+      const res = await getPublicSettings();
+
+      if (res.success && res.data.home_contact_section) {
+        setContactSettings({
+          header: {
+            label:
+              res.data.home_contact_section.header?.label ||
+              "Contact",
+            heading:
+              res.data.home_contact_section.header?.heading ||
+              "Let’s build something meaningful together.",
+            description:
+              res.data.home_contact_section.header?.description ||
+              "I am open to professional opportunities, SaaS support roles, frontend projects, product-focused work, and meaningful collaborations.",
+          },
+        });
+      }
+    };
+
+    loadContactSettings();
+  }, []);
 
   const handleChange = (e) => {
     setForm({
@@ -121,17 +155,15 @@ export default function Contact() {
       <div className="relative mx-auto max-w-7xl">
         <div className="mx-auto mb-14 max-w-3xl text-center">
           <p className="mb-4 text-sm font-semibold uppercase tracking-[0.3em] text-cyan-400">
-            Contact
+            {contactSettings.header.label}
           </p>
 
           <h2 className="mb-6 text-4xl font-bold leading-tight sm:text-5xl">
-            Let’s build something meaningful together.
+            {contactSettings.header.heading}
           </h2>
 
           <p className="text-lg leading-8 text-slate-400">
-            I am open to professional opportunities, SaaS support roles,
-            frontend projects, product-focused work, and meaningful
-            collaborations.
+            {contactSettings.header.description}
           </p>
         </div>
 
