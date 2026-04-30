@@ -4,6 +4,9 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createProject, getAllProjects } from "@/services/projectService";
 
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+
 export default function CreateProjectPage() {
   const router = useRouter();
   const editorRef = useRef(null);
@@ -21,6 +24,10 @@ export default function CreateProjectPage() {
 
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+  const [confirmModal, setConfirmModal] = useState(false);
+  const [successModal, setSuccessModal] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -29,6 +36,10 @@ export default function CreateProjectPage() {
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
+
+    if (errorMessage) {
+      setErrorMessage("");
+    }
   };
 
   const handleEditorCommand = (command) => {
@@ -39,6 +50,10 @@ export default function CreateProjectPage() {
       ...prev,
       description: editorRef.current?.innerHTML || "",
     }));
+
+    if (errorMessage) {
+      setErrorMessage("");
+    }
   };
 
   const handleDescriptionChange = () => {
@@ -46,6 +61,10 @@ export default function CreateProjectPage() {
       ...prev,
       description: editorRef.current?.innerHTML || "",
     }));
+
+    if (errorMessage) {
+      setErrorMessage("");
+    }
   };
 
   const handleImageUpload = async (e) => {
@@ -53,28 +72,32 @@ export default function CreateProjectPage() {
     if (!file) return;
 
     setUploading(true);
+    setErrorMessage("");
 
     const data = new FormData();
     data.append("image", file);
 
     try {
-      const res = await fetch("http://localhost:5000/api/upload/project-image", {
+      const res = await fetch(`${API_BASE_URL}/api/upload/project-image`, {
         method: "POST",
         body: data,
       });
 
       const result = await res.json();
 
-      if (result.success) {
-        setFormData((prev) => ({
-          ...prev,
-          image: result.data.path,
-        }));
-
-        setPreview(result.data.fullUrl);
+      if (!res.ok || !result.success) {
+        setErrorMessage(result.message || "Image upload failed.");
+        return;
       }
-    } catch (error) {
-      console.error("Image upload failed:", error);
+
+      setFormData((prev) => ({
+        ...prev,
+        image: result.data.path,
+      }));
+
+      setPreview(result.data.fullUrl);
+    } catch {
+      setErrorMessage("Image upload failed. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -88,8 +111,31 @@ export default function CreateProjectPage() {
       .replace(/(^-|-$)/g, "");
   };
 
-  const handleCreateProject = async (e) => {
+  const openConfirmModal = (e) => {
     e.preventDefault();
+
+    if (!formData.title.trim()) {
+      setErrorMessage("Project title is required.");
+      return;
+    }
+
+    if (!formData.description.trim()) {
+      setErrorMessage("Project description is required.");
+      return;
+    }
+
+    setErrorMessage("");
+    setConfirmModal(true);
+  };
+
+  const closeConfirmModal = () => {
+    if (isCreating) return;
+    setConfirmModal(false);
+  };
+
+  const confirmCreateProject = async () => {
+    setIsCreating(true);
+    setErrorMessage("");
 
     const projectsRes = await getAllProjects();
     const totalProjects = projectsRes.success ? projectsRes.data.length : 0;
@@ -107,8 +153,18 @@ export default function CreateProjectPage() {
     const res = await createProject(payload);
 
     if (res.success) {
-      router.push("/admin/projects");
+      setConfirmModal(false);
+      setSuccessModal(true);
+    } else {
+      setErrorMessage(res.message || "Project create failed.");
+      setConfirmModal(false);
     }
+
+    setIsCreating(false);
+  };
+
+  const handleSuccessOk = () => {
+    router.push("/admin/projects");
   };
 
   return (
@@ -128,8 +184,14 @@ export default function CreateProjectPage() {
           </p>
         </div>
 
+        {errorMessage && (
+          <div className="mb-5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {errorMessage}
+          </div>
+        )}
+
         <form
-          onSubmit={handleCreateProject}
+          onSubmit={openConfirmModal}
           className="w-full rounded-2xl border border-white/10 bg-slate-900/80 p-4 shadow-2xl shadow-black/20 sm:p-6"
         >
           <div className="mb-6 border-b border-white/10 pb-5">
@@ -337,6 +399,7 @@ export default function CreateProjectPage() {
               <button
                 type="button"
                 onClick={() => router.push("/admin/projects")}
+                disabled={isCreating}
                 className="w-full rounded-xl border border-white/10 px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-slate-800 sm:w-auto sm:px-6"
               >
                 Cancel
@@ -344,14 +407,75 @@ export default function CreateProjectPage() {
 
               <button
                 type="submit"
+                disabled={isCreating || uploading}
                 className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto sm:px-6"
               >
-                Create Project
+                {isCreating ? "Creating..." : "Create Project"}
               </button>
             </div>
           </div>
         </form>
       </div>
+
+      {confirmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden bg-black/70 px-4 backdrop-blur">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-xl sm:p-6">
+            <h2 className="text-xl font-semibold text-white">
+              Create Project
+            </h2>
+
+            <p className="mt-3 break-words text-sm leading-6 text-slate-400">
+              Are you sure you want to create{" "}
+              <span className="font-medium text-white">{formData.title}</span>
+              ?
+            </p>
+
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+              <button
+                type="button"
+                onClick={closeConfirmModal}
+                disabled={isCreating}
+                className="rounded-lg bg-gray-700 px-4 py-2 text-sm text-white hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={confirmCreateProject}
+                disabled={isCreating}
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isCreating ? "Creating..." : "Yes, Create"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {successModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden bg-black/70 px-4 backdrop-blur">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-xl sm:p-6">
+            <h2 className="text-xl font-semibold text-white">
+              Project Created
+            </h2>
+
+            <p className="mt-3 text-sm leading-6 text-slate-400">
+              Project has been created successfully.
+            </p>
+
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={handleSuccessOk}
+                className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
