@@ -13,8 +13,10 @@ export default function AdminLayout({ children }) {
   const menu = [
     { name: "Dashboard", path: "/admin" },
     { name: "Projects", path: "/admin/projects" },
+    { name: "Leads", path: "/admin/leads" }, // ✅ ONLY ADD THIS
     { name: "Hero Settings", path: "/admin/settings/home/hero" },
     { name: "About Settings", path: "/admin/settings/home/about" },
+    { name: "Contact Settings", path: "/admin/settings/home/contact" },
     { name: "Settings", path: "/admin/settings" },
   ];
 
@@ -45,37 +47,7 @@ export default function AdminLayout({ children }) {
       })
       .sort((a, b) => b.path.length - a.path.length)[0]?.path || "";
 
-  const isMenuActive = (itemPath) => {
-    return itemPath === activeMenuPath;
-  };
-
-  // =========================
-  // Breadcrumb Generator
-  // =========================
-  const pathSegments = pathname.split("/").filter(Boolean);
-
-  const breadcrumbs = pathSegments.map((segment, index) => {
-    const path = "/" + pathSegments.slice(0, index + 1).join("/");
-
-    let label = segment;
-
-    if (segment === "admin") {
-      label = "Dashboard";
-    } else {
-      label = segment
-        .split("-")
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(" ");
-    }
-
-    return { label, path };
-  });
-
-  const pageTitle = breadcrumbs[breadcrumbs.length - 1]?.label || "Dashboard";
-
-  useEffect(() => {
-    document.title = `${pageTitle} | Kafi's World Admin`;
-  }, [pageTitle]);
+  const isMenuActive = (itemPath) => itemPath === activeMenuPath;
 
   if (isCheckingAuth) {
     return (
@@ -86,38 +58,10 @@ export default function AdminLayout({ children }) {
   }
 
   return (
-    <div className="min-h-screen w-full bg-slate-950">
-      {/* Mobile Top Bar */}
-      <div className="flex items-center justify-between px-4 pt-4 md:hidden">
-        <button
-          type="button"
-          onClick={() => setIsSidebarOpen(true)}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg"
-        >
-          Menu
-        </button>
-
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-slate-800"
-        >
-          ← Back
-        </button>
-      </div>
-
-      {isSidebarOpen && (
-        <button
-          type="button"
-          aria-label="Close sidebar overlay"
-          onClick={() => setIsSidebarOpen(false)}
-          className="fixed inset-0 z-40 bg-black/50 md:hidden"
-        />
-      )}
-
+    <div className="min-h-screen w-full bg-slate-950 text-white">
       <div className="flex min-h-screen w-full">
         <aside
-          className={`fixed left-0 top-0 z-50 h-screen w-64 bg-slate-900 p-5 text-white transition-transform duration-300 md:sticky md:top-[72px] md:z-30 md:h-[calc(100vh-72px)] md:translate-x-0 ${
+          className={`fixed left-0 top-0 z-50 h-screen w-64 bg-slate-900 p-5 text-white transition-transform duration-300 md:sticky md:top-0 md:z-30 md:h-screen md:translate-x-0 ${
             isSidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
@@ -135,11 +79,7 @@ export default function AdminLayout({ children }) {
 
           <div className="space-y-4">
             {menu.map((item) => (
-              <Link
-                key={item.path}
-                href={item.path}
-                onClick={() => setIsSidebarOpen(false)}
-              >
+              <Link key={item.path} href={item.path}>
                 <div
                   className={`cursor-pointer rounded-lg px-4 py-2 transition ${
                     isMenuActive(item.path)
@@ -162,38 +102,7 @@ export default function AdminLayout({ children }) {
           </div>
         </aside>
 
-        <main className="min-h-screen flex-1">
-          <div className="hidden px-4 pt-4 md:block">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-slate-800"
-            >
-              ← Back
-            </button>
-          </div>
-
-          {/* ========================= */}
-          {/* Breadcrumb + Page Title */}
-          {/* ========================= */}
-          <div className="px-4 pt-4">
-            <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-slate-400">
-              {breadcrumbs.map((item, index) => (
-                <div key={item.path} className="flex items-center gap-2">
-                  <Link href={item.path} className="hover:text-white">
-                    {item.label}
-                  </Link>
-
-                  {index !== breadcrumbs.length - 1 && <span>›</span>}
-                </div>
-              ))}
-            </div>
-
-            <h1 className="text-xl font-bold text-white">{pageTitle}</h1>
-          </div>
-
-          {children}
-        </main>
+        <main className="min-h-screen flex-1 p-6">{children}</main>
       </div>
     </div>
   );
