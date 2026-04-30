@@ -1,6 +1,7 @@
 import "./globals.css";
 import Navbar from "../components/Navbar";
 import ScrollToTop from "../components/ScrollToTop";
+import PageViewTracker from "../components/PageViewTracker";
 import { getPublicSettings } from "../services/settingsService";
 
 export const metadata = {
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }) {
           "--site-hover-color": hoverColor,
         }}
       >
+        <PageViewTracker />
         <Navbar />
         {children}
         <ScrollToTop />

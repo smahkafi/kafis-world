@@ -1,62 +1,101 @@
-import Link from "next/link";
+"use client";
+
+import { useEffect, useState } from "react";
+
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
 
 export default function AdminDashboard() {
+  const [analytics, setAnalytics] = useState({
+    today: 0,
+    monthly: 0,
+    yearly: 0,
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const loadAnalytics = async () => {
+    try {
+      setErrorMessage("");
+
+      const res = await fetch(`${API_BASE_URL}/api/visitors/analytics`);
+      const result = await res.json();
+
+      if (!res.ok || !result.success) {
+        setErrorMessage(result.message || "Analytics load failed.");
+        return;
+      }
+
+      setAnalytics({
+        today: result.data?.today || 0,
+        monthly: result.data?.monthly || 0,
+        yearly: result.data?.yearly || 0,
+      });
+    } catch {
+      setErrorMessage("Analytics load failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAnalytics();
+
+    const todayInterval = setInterval(() => {
+      loadAnalytics();
+    }, 30 * 60 * 1000);
+
+    const fullAnalyticsInterval = setInterval(() => {
+      loadAnalytics();
+    }, 60 * 60 * 1000);
+
+    return () => {
+      clearInterval(todayInterval);
+      clearInterval(fullAnalyticsInterval);
+    };
+  }, []);
+
   return (
-    <div className="min-h-screen bg-slate-950 text-white p-6">
-      <h1 className="text-2xl font-bold mb-6">Admin Dashboard</h1>
+    <div className="min-h-screen bg-slate-950 p-6 text-white">
+      <h1 className="mb-6 text-2xl font-bold">Admin Dashboard</h1>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Link
-          href="/admin/projects"
-          className="bg-slate-900 p-6 rounded-xl shadow cursor-pointer hover:bg-slate-800 transition block"
-        >
-          <h2 className="text-lg font-semibold mb-2">Projects</h2>
-          <p className="text-sm text-slate-400">
-            Manage all your projects
-          </p>
-        </Link>
+      {errorMessage && (
+        <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+          {errorMessage}
+        </div>
+      )}
 
-        <Link
-          href="/admin/settings/home"
-          className="bg-slate-900 p-6 rounded-xl shadow cursor-pointer hover:bg-slate-800 transition block"
-        >
-          <h2 className="text-lg font-semibold mb-2">Sections</h2>
-          <p className="text-sm text-slate-400">
-            Control homepage sections
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="rounded-xl bg-slate-900 p-6 shadow">
+          <h2 className="mb-2 text-lg font-semibold">Today Page Views</h2>
+          <p className="text-3xl font-bold text-blue-400">
+            {loading ? "..." : analytics.today}
           </p>
-        </Link>
+          <p className="mt-2 text-sm text-slate-400">
+            Updates every 30 minutes
+          </p>
+        </div>
 
-        <Link
-          href="/admin/settings"
-          className="bg-slate-900 p-6 rounded-xl shadow cursor-pointer hover:bg-slate-800 transition block"
-        >
-          <h2 className="text-lg font-semibold mb-2">Settings</h2>
-          <p className="text-sm text-slate-400">
-            Manage site settings
+        <div className="rounded-xl bg-slate-900 p-6 shadow">
+          <h2 className="mb-2 text-lg font-semibold">Monthly Page Views</h2>
+          <p className="text-3xl font-bold text-blue-400">
+            {loading ? "..." : analytics.monthly}
           </p>
-        </Link>
+          <p className="mt-2 text-sm text-slate-400">
+            Updates every 1 hour
+          </p>
+        </div>
 
-        {/* ✅ FIXED */}
-        <Link
-          href="/admin/settings/home/hero"
-          className="bg-slate-900 p-6 rounded-xl shadow cursor-pointer hover:bg-slate-800 transition block"
-        >
-          <h2 className="text-lg font-semibold mb-2">Hero Settings</h2>
-          <p className="text-sm text-slate-400">
-            Update hero section content
+        <div className="rounded-xl bg-slate-900 p-6 shadow">
+          <h2 className="mb-2 text-lg font-semibold">Yearly Page Views</h2>
+          <p className="text-3xl font-bold text-blue-400">
+            {loading ? "..." : analytics.yearly}
           </p>
-        </Link>
-
-        {/* ✅ FIXED */}
-        <Link
-          href="/admin/settings/home/about"
-          className="bg-slate-900 p-6 rounded-xl shadow cursor-pointer hover:bg-slate-800 transition block"
-        >
-          <h2 className="text-lg font-semibold mb-2">About Settings</h2>
-          <p className="text-sm text-slate-400">
-            Update about section content and stats
+          <p className="mt-2 text-sm text-slate-400">
+            Updates every 1 hour
           </p>
-        </Link>
+        </div>
       </div>
     </div>
   );
