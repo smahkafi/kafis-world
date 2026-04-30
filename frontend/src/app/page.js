@@ -1,6 +1,7 @@
 import Hero from "../sections/Hero";
 import About from "../sections/About";
 import Projects from "../sections/Projects";
+import FeaturedCaseStudies from "../sections/FeaturedCaseStudies";
 import Contact from "../sections/Contact";
 import { getPublicSettings } from "../services/settingsService";
 
@@ -8,7 +9,8 @@ const defaultSections = [
   { key: "hero", isVisible: true, order: 1 },
   { key: "about", isVisible: true, order: 2 },
   { key: "projects", isVisible: true, order: 3 },
-  { key: "contact", isVisible: true, order: 4 },
+  { key: "caseStudies", isVisible: true, order: 4 },
+  { key: "contact", isVisible: true, order: 5 },
 ];
 
 export default async function HomePage() {
@@ -67,6 +69,8 @@ export default async function HomePage() {
             return <About key="about" />;
           case "projects":
             return <Projects key="projects" />;
+          case "caseStudies":
+            return <FeaturedCaseStudies key="caseStudies" />;
           case "contact":
             return <Contact key="contact" />;
           default:
