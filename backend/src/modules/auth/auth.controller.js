@@ -3,7 +3,7 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const path = require("path");
 
-// ✅ FIXED IMPORT (IMPORTANT)
+// ✅ FIXED IMPORT (IMPORTANTs)
 const User = require(path.join(__dirname, "../user/user.model"));
 
 const generateResetToken = require("../../utils/generateResetToken");
