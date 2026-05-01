@@ -85,6 +85,27 @@ export const updateBlog = async (id, updateData) => {
 };
 
 /* ============================= */
+/* UPDATE BLOG ORDER */
+/* ============================= */
+export const updateBlogOrder = async (id, order) => {
+  try {
+    const res = await fetch(`${BASE_URL}/blogs/${id}/order`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ order }),
+    });
+
+    const data = await res.json();
+    return data;
+  } catch (error) {
+    console.error("Failed to update blog order:", error);
+    return { success: false, data: [] };
+  }
+};
+
+/* ============================= */
 /* DELETE BLOG */
 /* ============================= */
 export const deleteBlog = async (id) => {

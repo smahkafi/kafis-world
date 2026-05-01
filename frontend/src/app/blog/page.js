@@ -1,79 +1,78 @@
-import Container from "../../components/Container";
-import { getPublicBlogs } from "../../services/blogService";
 import Link from "next/link";
 
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+
 async function getBlogs() {
-  const res = await getPublicBlogs();
-  return res?.data || [];
+  const res = await fetch(`${API_BASE}/api/blogs/public`, {
+    cache: "no-store",
+  });
+
+  const data = await res.json();
+  return data?.data || [];
 }
 
 export default async function BlogPage() {
   const blogs = await getBlogs();
 
   return (
-    <section className="py-20 bg-slate-950 min-h-screen">
-      <Container>
+    <section className="min-h-screen bg-slate-950 px-4 py-16 text-white">
+      <div className="mx-auto max-w-7xl">
+        {/* HEADER */}
         <div className="mb-12 text-center">
-          <h1 className="text-4xl font-bold text-white mb-4">Blog</h1>
-          <p className="text-slate-400">
+          <h1 className="text-4xl font-bold">Blog</h1>
+          <p className="mt-3 text-slate-400">
             Insights, tutorials, and ideas from my journey
           </p>
         </div>
 
-        {blogs.length === 0 ? (
-          <p className="text-center text-slate-400">No blogs found</p>
-        ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {blogs.map((blog) => {
-              const imageUrl = blog.image
-                ? `http://localhost:5000${blog.image}`
-                : null;
+        {/* GRID */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {blogs.map((blog) => {
+            const imageUrl = blog.image
+              ? blog.image.startsWith("http")
+                ? blog.image
+                : `${API_BASE}${blog.image}`
+              : "/default-blog.jpg";
 
-              return (
-                <Link key={blog._id} href={`/blog/${blog.slug}`}>
-                  <div className="group cursor-pointer rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-slate-700 transition">
+            return (
+              <div
+                key={blog._id}
+                className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-lg"
+              >
+                {/* IMAGE */}
+                <div className="h-48 w-full overflow-hidden">
+                  <img
+                    src={imageUrl}
+                    alt={blog.title}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
 
-                    {/* Image */}
-                    <div className="h-48 w-full overflow-hidden bg-gradient-to-br from-indigo-600/20 to-purple-600/20 flex items-center justify-center">
+                {/* CONTENT */}
+                <div className="p-5">
+                  <p className="text-sm text-blue-400">{blog.category}</p>
 
-                      {imageUrl ? (
-                        <img
-                          src={imageUrl}
-                          alt={blog.title}
-                          className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
-                        />
-                      ) : (
-                        <span className="text-sm text-slate-400">
-                          No Image
-                        </span>
-                      )}
-                    </div>
+                  <h2 className="mt-2 text-lg font-semibold">
+                    {blog.title}
+                  </h2>
 
-                    {/* Content */}
-                    <div className="p-5">
-                      <p className="text-sm text-indigo-400 mb-2">
-                        {blog.category}
-                      </p>
+                  <p className="mt-2 text-sm text-slate-400">
+                    {blog.excerpt}
+                  </p>
 
-                      <h2 className="text-lg font-semibold text-white mb-2 group-hover:text-indigo-400 transition">
-                        {blog.title}
-                      </h2>
-
-                      <p className="text-sm text-slate-400 line-clamp-3">
-                        {blog.excerpt}
-                      </p>
-
-                      <div className="mt-4 text-indigo-400 text-sm">
-                        Read More →
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </Container>
+                  <Link
+                    href={`/blog/${blog.slug}`}
+                    className="mt-4 inline-block text-blue-400 hover:underline"
+                  >
+                    Read More →
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
 }
