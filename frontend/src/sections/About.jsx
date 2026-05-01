@@ -3,9 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Container from "../components/Container";
 import { getPublicSettings } from "../services/settingsService";
+import { getFeaturedCV } from "../services/cvService";
+
+const BACKEND_BASE_URL =
+  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
 export default function About() {
   const [settings, setSettings] = useState({});
+  const [featuredCV, setFeaturedCV] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
   const aboutRef = useRef(null);
 
@@ -18,7 +23,16 @@ export default function About() {
       }
     };
 
+    const loadFeaturedCV = async () => {
+      const res = await getFeaturedCV();
+
+      if (res.success && res.data) {
+        setFeaturedCV(res.data);
+      }
+    };
+
     loadSettings();
+    loadFeaturedCV();
   }, []);
 
   useEffect(() => {
@@ -41,8 +55,13 @@ export default function About() {
   const aboutLabel = settings.about_label || "About Me";
 
   const aboutTitle =
-    settings.about_title ||
-    "I build, support & improve digital products";
+    settings.about_title || "I build, support & improve digital products";
+
+  const cvDownloadUrl = featuredCV?.fileUrl
+    ? `${BACKEND_BASE_URL}${featuredCV.fileUrl}`
+    : "#";
+
+  const cvButtonText = featuredCV ? "Download My CV" : "CV Not Available";
 
   const stats = [
     {
@@ -90,6 +109,7 @@ export default function About() {
             isVisible ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"
           }`}
         >
+          {/* LEFT */}
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.35em] text-cyan-300">
               {aboutLabel}
@@ -129,6 +149,7 @@ export default function About() {
             </div>
           </div>
 
+          {/* RIGHT */}
           <div className="grid gap-5 sm:grid-cols-2">
             {stats.map((item) => (
               <div
@@ -148,6 +169,40 @@ export default function About() {
                 </p>
               </div>
             ))}
+
+            {/* CV DOWNLOAD FULL WIDTH */}
+            <a
+              href={cvDownloadUrl}
+              target={featuredCV ? "_blank" : undefined}
+              rel={featuredCV ? "noopener noreferrer" : undefined}
+              aria-disabled={!featuredCV}
+              className={`group mt-3 flex items-center justify-between rounded-3xl border border-cyan-400/30 bg-gradient-to-r from-cyan-500/10 to-blue-500/10 p-6 shadow-xl backdrop-blur transition-all duration-300 sm:col-span-2 ${
+                featuredCV
+                  ? "hover:-translate-y-1 hover:border-cyan-300 hover:shadow-cyan-500/20"
+                  : "cursor-not-allowed opacity-60"
+              }`}
+            >
+              <div className="flex items-center gap-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/20 text-xl text-cyan-300">
+                  ↓
+                </div>
+
+                <div>
+                  <h4 className="text-lg font-semibold text-white">
+                    {cvButtonText}
+                  </h4>
+                  <p className="text-sm text-slate-400">
+                    {featuredCV
+                      ? "View or download my professional CV"
+                      : "Featured CV will be available soon"}
+                  </p>
+                </div>
+              </div>
+
+              <span className="text-xl text-cyan-300 transition group-hover:translate-x-1">
+                →
+              </span>
+            </a>
           </div>
         </div>
       </Container>
