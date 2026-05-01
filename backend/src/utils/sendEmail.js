@@ -1,28 +1,29 @@
 const nodemailer = require("nodemailer");
-const AppError = require("./appError");
 
-const sendEmail = async ({ to, subject, text, html }) => {
-  if (!to) {
-    throw new AppError("Email recipient is required", 400);
-  }
+// ✅ FIXED IMPORT (IMPORTANT)
+const AppError = require("./AppError");
 
+const sendEmail = async (options) => {
   const transporter = nodemailer.createTransport({
-    host: process.env.EMAIL_HOST,
-    port: Number(process.env.EMAIL_PORT),
-    secure: false,
+    service: "gmail",
     auth: {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASS,
     },
   });
 
-  await transporter.sendMail({
-    from: process.env.EMAIL_FROM,
-    to,
-    subject,
-    text,
-    html,
-  });
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: options.email,
+    subject: options.subject,
+    text: options.message,
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    throw new AppError("Email could not be sent", 500);
+  }
 };
 
 module.exports = sendEmail;
