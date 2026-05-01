@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 const API_BASE =
@@ -14,6 +15,7 @@ export default function LoginPage() {
     password: "",
   });
 
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -108,15 +110,34 @@ export default function LoginPage() {
               Password
             </label>
 
-            <input
-              type="password"
-              name="password"
-              value={form.password}
-              onChange={handleChange}
-              placeholder="Enter password"
-              required
-              className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 text-white outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/30"
-            />
+            <div className="flex rounded-2xl border border-white/10 bg-slate-900 transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500/30">
+              <input
+                type={showPassword ? "text" : "password"}
+                name="password"
+                value={form.password}
+                onChange={handleChange}
+                placeholder="Enter password"
+                required
+                className="w-full rounded-l-2xl bg-transparent px-4 py-4 text-white outline-none"
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword((current) => !current)}
+                className="rounded-r-2xl border-l border-white/10 px-4 text-sm font-semibold text-blue-300 transition hover:bg-white/5"
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+
+            <div className="mt-3 text-right">
+              <Link
+                href="/login/forgot-password"
+                className="text-sm font-semibold text-blue-300 transition hover:text-blue-200"
+              >
+                Forgot Password?
+              </Link>
+            </div>
           </div>
 
           {errorMessage && (

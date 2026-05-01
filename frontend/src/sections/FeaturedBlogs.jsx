@@ -5,6 +5,11 @@ import Link from "next/link";
 import Container from "@/components/Container";
 import { getPublicBlogs } from "@/services/blogService";
 
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+
+const BACKEND_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
+
 const DEFAULT_BLOG_IMAGE = "/images/default-blog.png";
 
 function getImageUrl(image) {
@@ -12,8 +17,12 @@ function getImageUrl(image) {
     return DEFAULT_BLOG_IMAGE;
   }
 
+  if (image.startsWith("http")) {
+    return image;
+  }
+
   if (image.startsWith("/uploads")) {
-    return `http://localhost:5000${image}`;
+    return `${BACKEND_ORIGIN}${image}`;
   }
 
   return image;
@@ -101,7 +110,7 @@ export default function FeaturedBlogs() {
 
         <div className="mt-10 text-center">
           <Link href="/blog">
-            <button className="rounded-full bg-blue-600 px-6 py-3 text-white hover:bg-blue-700">
+            <button className="rounded-full bg-blue-600 px-6 py-3 text-white transition hover:bg-blue-700">
               View All Blogs →
             </button>
           </Link>

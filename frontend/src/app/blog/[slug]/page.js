@@ -8,6 +8,9 @@ import Link from "next/link";
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
 
+const FRONTEND_URL =
+  process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000";
+
 const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 const API_ROOT = API_BASE_URL.endsWith("/api")
   ? API_BASE_URL
@@ -29,7 +32,7 @@ function formatDate(dateString) {
 
 function getImageUrl(image) {
   if (!image || image.trim() === "") {
-    return "";
+    return `${FRONTEND_URL}/default-og.png`; // fallback image
   }
 
   if (image.startsWith("http://") || image.startsWith("https://")) {
@@ -71,6 +74,8 @@ async function getRelatedBlogs(currentSlug, currentCategory) {
   }
 }
 
+/* ================= SEO ================= */
+
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
   const slug = resolvedParams?.slug;
@@ -89,17 +94,41 @@ export async function generateMetadata({ params }) {
   const description =
     blog.excerpt || "Read this blog post from Kafi's World.";
 
+  const url = `${FRONTEND_URL}/blog/${blog.slug}`;
+
   return {
     title: `${blog.title} | Kafi's World`,
     description,
+
+    alternates: {
+      canonical: url,
+    },
+
     openGraph: {
       title: blog.title,
       description,
+      url,
+      siteName: "Kafi's World",
       type: "article",
-      images: imageUrl ? [imageUrl] : [],
+      images: [
+        {
+          url: imageUrl,
+          width: 1200,
+          height: 630,
+        },
+      ],
+    },
+
+    twitter: {
+      card: "summary_large_image",
+      title: blog.title,
+      description,
+      images: [imageUrl],
     },
   };
 }
+
+/* ================= PAGE ================= */
 
 export default async function BlogDetails({ params }) {
   const resolvedParams = await params;

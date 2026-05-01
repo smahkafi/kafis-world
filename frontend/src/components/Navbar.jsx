@@ -118,9 +118,9 @@ export default function Navbar() {
     .sort((a, b) => a.order - b.order);
 
   return (
-    <nav className="sticky top-0 z-50 w-full overflow-x-hidden border-b border-white/10 bg-slate-950/90 backdrop-blur">
-      <div className="mx-auto w-full max-w-7xl px-4">
-        <div className="flex w-full items-center justify-between gap-4 py-4">
+    <nav className="sticky top-0 z-50 w-full overflow-x-hidden border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+        <div className="flex w-full items-center justify-between gap-4 py-4 md:py-5">
           <button
             type="button"
             onClick={goToHome}
@@ -130,10 +130,10 @@ export default function Navbar() {
               <img
                 src={logoUrl}
                 alt="Kafi's World"
-                className="h-10 w-auto object-contain"
+                className="h-10 w-auto object-contain md:h-11"
               />
             ) : (
-              <span className="block text-base font-bold text-white sm:text-lg">
+              <span className="block text-xl font-extrabold tracking-tight text-white md:text-2xl">
                 Kafi<span className="text-blue-400">'s</span> World
               </span>
             )}
@@ -142,17 +142,18 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-xl text-white md:hidden"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-2xl font-semibold text-white transition hover:border-blue-400/40 hover:bg-blue-500/10 md:hidden"
+            aria-label="Toggle menu"
           >
             {isMenuOpen ? "×" : "☰"}
           </button>
 
-          <ul className="hidden items-center gap-6 text-sm font-medium text-slate-200 md:flex">
+          <ul className="hidden items-center gap-7 text-base font-semibold text-slate-200 md:flex lg:gap-8">
             {navItems.map((item) => (
               <li
                 key={item.key}
                 onClick={() => scrollToSection(item.key)}
-                className="cursor-pointer hover:text-blue-400"
+                className="cursor-pointer transition duration-200 hover:text-blue-400"
               >
                 {getMenuLabel(item.key)}
               </li>
@@ -161,12 +162,12 @@ export default function Navbar() {
         </div>
 
         {isMenuOpen && (
-          <ul className="space-y-2 border-t border-white/10 pb-4 pt-3 text-sm font-medium text-slate-200 md:hidden">
+          <ul className="space-y-2 border-t border-white/10 pb-4 pt-3 text-base font-semibold text-slate-200 md:hidden">
             {navItems.map((item) => (
               <li
                 key={item.key}
                 onClick={() => scrollToSection(item.key)}
-                className="cursor-pointer rounded-lg px-3 py-2 hover:bg-white/5 hover:text-blue-400"
+                className="cursor-pointer rounded-xl px-3 py-3 transition hover:bg-blue-500/10 hover:text-blue-400"
               >
                 {getMenuLabel(item.key)}
               </li>

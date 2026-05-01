@@ -5,13 +5,37 @@ import { useEffect, useState } from "react";
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
 
+const BACKEND_BASE = API_BASE.replace(/\/api\/?$/, "");
+
+function getPreviewUrl(image) {
+  if (!image) return "";
+
+  if (image.startsWith("blob:")) return image;
+
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    return image;
+  }
+
+  if (image.startsWith("/uploads")) {
+    return `${BACKEND_BASE}${image}`;
+  }
+
+  return image;
+}
+
 export default function HeroSettingsPage() {
   const [form, setForm] = useState({
     hero_label: "",
     hero_title: "",
     hero_subtitle: "",
     hero_button_text: "",
+    hero_image_url: "",
   });
+
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [savedImagePath, setSavedImagePath] = useState("");
+  const [preview, setPreview] = useState("");
+  const [imageError, setImageError] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -23,12 +47,18 @@ export default function HeroSettingsPage() {
       const data = await res.json();
 
       if (data.success) {
+        const imageValue = data.data.hero_image_url || "";
+
         setForm({
           hero_label: data.data.hero_label || "",
           hero_title: data.data.hero_title || "",
           hero_subtitle: data.data.hero_subtitle || "",
           hero_button_text: data.data.hero_button_text || "",
+          hero_image_url: imageValue,
         });
+
+        setSavedImagePath(imageValue);
+        setPreview(getPreviewUrl(imageValue));
       }
     };
 
@@ -36,7 +66,42 @@ export default function HeroSettingsPage() {
   }, []);
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+
+    setForm({ ...form, [name]: value });
+
+    if (name === "hero_image_url") {
+      setSelectedFile(null);
+      setImageError("");
+      setPreview(getPreviewUrl(value));
+    }
+  };
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    setImageError("");
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      setSelectedFile(null);
+      setPreview(getPreviewUrl(form.hero_image_url));
+      setImageError("Only JPG, PNG, WEBP images are allowed.");
+      return;
+    }
+
+    if (file.size > 500 * 1024) {
+      setSelectedFile(null);
+      setPreview(getPreviewUrl(form.hero_image_url));
+      setImageError("Hero image size must be 500KB or less.");
+      return;
+    }
+
+    setSelectedFile(file);
+    setPreview(URL.createObjectURL(file));
   };
 
   const handleSave = async () => {
@@ -45,7 +110,34 @@ export default function HeroSettingsPage() {
 
     const token = localStorage.getItem("token");
 
-    for (const key in form) {
+    let finalHeroImageUrl = form.hero_image_url;
+
+    if (selectedFile) {
+      const data = new FormData();
+      data.append("image", selectedFile);
+      data.append("oldPath", savedImagePath || "");
+
+      const uploadRes = await fetch(`${API_BASE}/upload/hero-image`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: data,
+      });
+
+      const uploadData = await uploadRes.json();
+
+      if (uploadData.success) {
+        finalHeroImageUrl = uploadData.data.path;
+      }
+    }
+
+    const finalForm = {
+      ...form,
+      hero_image_url: finalHeroImageUrl,
+    };
+
+    for (const key in finalForm) {
       await fetch(`${API_BASE}/settings`, {
         method: "POST",
         headers: {
@@ -54,12 +146,16 @@ export default function HeroSettingsPage() {
         },
         body: JSON.stringify({
           key,
-          value: form[key],
+          value: finalForm[key],
           description: `Hero ${key.replaceAll("_", " ")}`,
         }),
       });
     }
 
+    setForm(finalForm);
+    setSavedImagePath(finalHeroImageUrl);
+    setSelectedFile(null);
+    setPreview(getPreviewUrl(finalHeroImageUrl));
     setLoading(false);
     setShowSuccessModal(true);
   };
@@ -136,6 +232,79 @@ export default function HeroSettingsPage() {
               placeholder="Explore My Work"
               className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 text-white outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/30"
             />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-slate-300">
+              Hero Image Path / URL
+            </label>
+
+            <input
+              type="text"
+              name="hero_image_url"
+              value={form.hero_image_url}
+              onChange={handleChange}
+              placeholder="/uploads/hero/hero-image.jpg অথবা https://example.com/hero-image.webp"
+              className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 text-white outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/30"
+            />
+
+            <p className="mt-2 text-xs text-slate-500">
+              Upload করলে এই path auto fill হবে। চাইলে manual URL/path দিতেও পারবে।
+            </p>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-slate-300">
+              Upload Hero Image
+            </label>
+
+            <div className="rounded-2xl border-2 border-dashed border-blue-500/40 bg-slate-950/70 p-5 text-center transition hover:border-blue-400/70">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleImageUpload}
+                className="mx-auto block w-full cursor-pointer rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700"
+              />
+
+              <div className="mt-4 rounded-xl border border-cyan-400/20 bg-cyan-400/5 px-4 py-3 text-left">
+                <p className="text-sm font-semibold text-cyan-300">
+                  Recommended image size for hero section
+                </p>
+                <p className="mt-1 text-xs leading-5 text-slate-400">
+                  Ratio: <span className="text-slate-200">4:5</span> —
+                  Best: <span className="text-slate-200">1000 × 1250 px</span> —
+                  Minimum: <span className="text-slate-200">800 × 1000 px</span> —
+                  Max: <span className="text-slate-200">500KB</span>
+                </p>
+                <p className="mt-1 text-xs leading-5 text-slate-400">
+                  Allowed types:{" "}
+                  <span className="text-slate-200">JPG, PNG, WEBP</span>
+                </p>
+              </div>
+
+              {imageError && (
+                <p className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-left text-sm text-red-300">
+                  {imageError}
+                </p>
+              )}
+
+              {selectedFile && (
+                <p className="mt-3 text-sm font-medium text-blue-400">
+                  New image selected. Save করলে image change হবে।
+                </p>
+              )}
+
+              {preview && (
+                <div className="mt-4">
+                  <p className="mb-2 text-sm text-slate-400">Image Preview</p>
+                  <img
+                    src={preview}
+                    alt="Hero preview"
+                    className="mx-auto h-56 w-full max-w-sm rounded-xl border border-white/10 object-cover"
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           <button
