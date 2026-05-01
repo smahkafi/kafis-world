@@ -6,6 +6,61 @@ import { usePathname, useRouter } from "next/navigation";
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
 
+const defaultSections = [
+  { key: "hero", isVisible: true, order: 1 },
+  { key: "about", isVisible: true, order: 2 },
+  { key: "projects", isVisible: true, order: 3 },
+  { key: "caseStudies", isVisible: true, order: 4 },
+  { key: "blogs", isVisible: true, order: 5 },
+  { key: "contact", isVisible: true, order: 6 },
+];
+
+function getMergedSections(savedSections) {
+  if (!Array.isArray(savedSections) || savedSections.length === 0) {
+    return defaultSections;
+  }
+
+  const merged = [...savedSections];
+
+  const hasBlogs = merged.some((section) => section.key === "blogs");
+
+  if (!hasBlogs) {
+    const caseStudyIndex = merged.findIndex(
+      (section) => section.key === "caseStudies"
+    );
+
+    const blogSection = {
+      key: "blogs",
+      isVisible: true,
+      order: 5,
+    };
+
+    if (caseStudyIndex !== -1) {
+      merged.splice(caseStudyIndex + 1, 0, blogSection);
+    } else {
+      merged.push(blogSection);
+    }
+  }
+
+  return merged.map((section, index) => ({
+    ...section,
+    order: index + 1,
+  }));
+}
+
+function getMenuLabel(key) {
+  const labels = {
+    hero: "Hero",
+    about: "About",
+    projects: "Projects",
+    caseStudies: "Case Studies",
+    blogs: "Blogs",
+    contact: "Contact",
+  };
+
+  return labels[key] || key;
+}
+
 export default function Navbar() {
   const [sections, setSections] = useState([]);
   const [logoUrl, setLogoUrl] = useState("");
@@ -22,14 +77,14 @@ export default function Navbar() {
         );
         const sectionsData = await sectionsRes.json();
 
-        setSections(sectionsData?.data?.value || []);
+        setSections(getMergedSections(sectionsData?.data?.value || []));
 
         const settingsRes = await fetch(`${API_BASE}/settings/public`);
         const settingsData = await settingsRes.json();
 
         setLogoUrl(settingsData?.data?.logo_url || "");
       } catch (error) {
-        setSections([]);
+        setSections(defaultSections);
         setLogoUrl("");
       }
     };
@@ -97,9 +152,9 @@ export default function Navbar() {
               <li
                 key={item.key}
                 onClick={() => scrollToSection(item.key)}
-                className="cursor-pointer capitalize hover:text-blue-400"
+                className="cursor-pointer hover:text-blue-400"
               >
-                {item.key}
+                {getMenuLabel(item.key)}
               </li>
             ))}
           </ul>
@@ -111,9 +166,9 @@ export default function Navbar() {
               <li
                 key={item.key}
                 onClick={() => scrollToSection(item.key)}
-                className="cursor-pointer rounded-lg px-3 py-2 capitalize hover:bg-white/5 hover:text-blue-400"
+                className="cursor-pointer rounded-lg px-3 py-2 hover:bg-white/5 hover:text-blue-400"
               >
-                {item.key}
+                {getMenuLabel(item.key)}
               </li>
             ))}
           </ul>

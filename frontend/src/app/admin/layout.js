@@ -16,6 +16,7 @@ export default function AdminLayout({ children }) {
     { name: "Case Studies", path: "/admin/case-studies" }, // ✅ NEW
     { name: "Leads", path: "/admin/leads" },
     { name: "Hero Settings", path: "/admin/settings/home/hero" },
+     { name: "Blogs", path: "/admin/blogs" },
     { name: "About Settings", path: "/admin/settings/home/about" },
     { name: "Contact Settings", path: "/admin/settings/home/contact" },
     { name: "Settings", path: "/admin/settings" },

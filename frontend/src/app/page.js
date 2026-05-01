@@ -2,6 +2,7 @@ import Hero from "../sections/Hero";
 import About from "../sections/About";
 import Projects from "../sections/Projects";
 import FeaturedCaseStudies from "../sections/FeaturedCaseStudies";
+import FeaturedBlogs from "../sections/FeaturedBlogs";
 import Contact from "../sections/Contact";
 import { getPublicSettings } from "../services/settingsService";
 
@@ -10,17 +11,51 @@ const defaultSections = [
   { key: "about", isVisible: true, order: 2 },
   { key: "projects", isVisible: true, order: 3 },
   { key: "caseStudies", isVisible: true, order: 4 },
-  { key: "contact", isVisible: true, order: 5 },
+  { key: "blogs", isVisible: true, order: 5 },
+  { key: "contact", isVisible: true, order: 6 },
 ];
+
+function getMergedSections(savedSections) {
+  if (!Array.isArray(savedSections)) {
+    return defaultSections;
+  }
+
+  let merged = [...savedSections];
+
+  const hasBlogs = merged.some((section) => section.key === "blogs");
+
+  if (!hasBlogs) {
+    const caseStudyIndex = merged.findIndex(
+      (section) => section.key === "caseStudies"
+    );
+
+    const blogSection = {
+      key: "blogs",
+      isVisible: true,
+      order: 5,
+    };
+
+    if (caseStudyIndex !== -1) {
+      merged.splice(caseStudyIndex + 1, 0, blogSection);
+    } else {
+      merged.push(blogSection);
+    }
+  }
+
+  const normalizedSections = merged.map((section, index) => ({
+    ...section,
+    order: index + 1,
+  }));
+
+  return normalizedSections;
+}
 
 export default async function HomePage() {
   const settingsResponse = await getPublicSettings();
 
   const settings = settingsResponse?.success ? settingsResponse.data : {};
 
-  const sections = Array.isArray(settings.home_sections)
-    ? settings.home_sections
-    : defaultSections;
+  const sections = getMergedSections(settings.home_sections);
 
   const visibleSections = sections
     .filter((section) => section.isVisible)
@@ -71,6 +106,8 @@ export default async function HomePage() {
             return <Projects key="projects" />;
           case "caseStudies":
             return <FeaturedCaseStudies key="caseStudies" />;
+          case "blogs":
+            return <FeaturedBlogs key="blogs" />;
           case "contact":
             return <Contact key="contact" />;
           default:
