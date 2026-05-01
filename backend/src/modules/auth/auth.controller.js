@@ -1,8 +1,11 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
+const path = require("path");
 
-const User = require("../user/user.model");
+// ✅ FIXED IMPORT (IMPORTANT)
+const User = require(path.join(__dirname, "../user/user.model"));
+
 const generateResetToken = require("../../utils/generateResetToken");
 const sendResponse = require("../../utils/apiResponse");
 const asyncHandler = require("../../utils/asyncHandler");
@@ -122,7 +125,6 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
     isActive: true,
   });
 
-  // 🔐 Always return same message (Security)
   const successMessage =
     "If an account exists with this email, a reset link has been sent.";
 
