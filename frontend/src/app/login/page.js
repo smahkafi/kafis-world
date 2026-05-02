@@ -1,14 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
+function getApiBaseUrl() {
+  const rawBaseUrl =
+    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
+
+  const cleanBaseUrl = rawBaseUrl.replace(/\/$/, "");
+
+  if (cleanBaseUrl.endsWith("/api")) {
+    return cleanBaseUrl;
+  }
+
+  return `${cleanBaseUrl}/api`;
+}
 
 export default function LoginPage() {
   const router = useRouter();
+  const API_BASE = useMemo(() => getApiBaseUrl(), []);
 
   const [form, setForm] = useState({
     email: "",
@@ -52,7 +63,7 @@ export default function LoginPage() {
 
       const data = await res.json();
 
-      if (!data.success) {
+      if (!res.ok || !data.success) {
         setErrorMessage(data.message || "Login failed.");
         return;
       }

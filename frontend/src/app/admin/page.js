@@ -1,11 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+function getApiBaseUrl() {
+  const rawBaseUrl =
+    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
+
+  const cleanBaseUrl = rawBaseUrl.replace(/\/$/, "");
+
+  if (cleanBaseUrl.endsWith("/api")) {
+    return cleanBaseUrl;
+  }
+
+  return `${cleanBaseUrl}/api`;
+}
 
 export default function AdminDashboard() {
+  const API_BASE_URL = useMemo(() => getApiBaseUrl(), []);
+
   const [analytics, setAnalytics] = useState({
     today: 0,
     monthly: 0,
@@ -19,7 +31,7 @@ export default function AdminDashboard() {
     try {
       setErrorMessage("");
 
-      const res = await fetch(`${API_BASE_URL}/api/visitors/analytics`);
+      const res = await fetch(`${API_BASE_URL}/visitors/analytics`);
       const result = await res.json();
 
       if (!res.ok || !result.success) {

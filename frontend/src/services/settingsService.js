@@ -1,5 +1,21 @@
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
+function getApiBaseUrl() {
+  const rawBaseUrl =
+    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
+
+  const cleanBaseUrl = rawBaseUrl.replace(/\/$/, "");
+
+  if (cleanBaseUrl.endsWith("/api")) {
+    return cleanBaseUrl;
+  }
+
+  return `${cleanBaseUrl}/api`;
+}
+
+export const API_BASE_URL = getApiBaseUrl();
+
+export function getBackendBaseUrl() {
+  return API_BASE_URL.replace(/\/api\/?$/, "");
+}
 
 // GET PUBLIC SETTINGS
 export const getPublicSettings = async () => {
@@ -19,7 +35,7 @@ export const getPublicSettings = async () => {
   }
 };
 
-// SAVE SETTING (FIXED)
+// SAVE SETTING
 export const saveSetting = async (payload) => {
   try {
     const token = localStorage.getItem("token");
