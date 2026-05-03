@@ -4,16 +4,22 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Container from "@/components/Container";
 import { getPublicCaseStudies } from "@/services/caseStudyService";
+import { getBackendBaseUrl } from "@/services/settingsService";
 
 const DEFAULT_CASE_STUDY_IMAGE = "/images/default-case-study.png";
+const BACKEND_BASE_URL = getBackendBaseUrl();
 
 function getImageUrl(image) {
   if (!image || image.trim() === "") {
     return DEFAULT_CASE_STUDY_IMAGE;
   }
 
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    return image;
+  }
+
   if (image.startsWith("/uploads")) {
-    return `http://localhost:5000${image}`;
+    return `${BACKEND_BASE_URL}${image}`;
   }
 
   return image;
