@@ -2,14 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Container from "../../../components/Container";
 
+const RAW_API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+
+const API_ORIGIN = RAW_API_BASE_URL.replace(/\/$/, "").endsWith("/api")
+  ? RAW_API_BASE_URL.replace(/\/$/, "").replace(/\/api$/, "")
+  : RAW_API_BASE_URL.replace(/\/$/, "");
+
 async function getCaseStudyBySlug(slug) {
   try {
-    const res = await fetch(
-      `http://localhost:5000/api/case-studies/public/${slug}`,
-      {
-        cache: "no-store",
-      }
-    );
+    const res = await fetch(`${API_ORIGIN}/api/case-studies/public/${slug}`, {
+      cache: "no-store",
+    });
 
     if (!res.ok) return null;
 
@@ -25,8 +29,12 @@ function getImageUrl(image) {
     return "/images/default-case-study.png";
   }
 
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    return image;
+  }
+
   if (image.startsWith("/uploads")) {
-    return `http://localhost:5000${image}`;
+    return `${API_ORIGIN}${image}`;
   }
 
   return image;

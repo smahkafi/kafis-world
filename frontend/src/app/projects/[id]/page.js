@@ -1,13 +1,17 @@
 import Link from "next/link";
 import Container from "../../../components/Container";
+import { getPublicProjects } from "../../../services/projectService";
+
+const RAW_API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+
+const API_ORIGIN = RAW_API_BASE_URL.replace(/\/$/, "").endsWith("/api")
+  ? RAW_API_BASE_URL.replace(/\/$/, "").replace(/\/api$/, "")
+  : RAW_API_BASE_URL.replace(/\/$/, "");
 
 async function getProject(id) {
   try {
-    const res = await fetch("http://localhost:5000/api/projects/public", {
-      cache: "no-store",
-    });
-
-    const data = await res.json();
+    const data = await getPublicProjects();
     const projects = data?.data || [];
 
     const project = projects.find((p) => {
@@ -28,7 +32,7 @@ function getImageUrl(image) {
   }
 
   if (image.startsWith("/uploads")) {
-    return `http://localhost:5000${image}`;
+    return `${API_ORIGIN}${image}`;
   }
 
   return image;

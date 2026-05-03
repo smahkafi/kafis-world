@@ -2,6 +2,13 @@
 
 import Link from "next/link";
 
+const RAW_API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+
+const API_ORIGIN = RAW_API_BASE_URL.replace(/\/$/, "").endsWith("/api")
+  ? RAW_API_BASE_URL.replace(/\/$/, "").replace(/\/api$/, "")
+  : RAW_API_BASE_URL.replace(/\/$/, "");
+
 export default function ProjectCard({ project }) {
   const projectLink = project.slug || project._id || project.id;
 
@@ -13,7 +20,7 @@ export default function ProjectCard({ project }) {
     }
 
     if (image.startsWith("/uploads")) {
-      return `http://localhost:5000${image}`;
+      return `${API_ORIGIN}${image}`;
     }
 
     return image;
