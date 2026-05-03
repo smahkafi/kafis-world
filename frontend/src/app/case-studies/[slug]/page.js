@@ -152,7 +152,7 @@ export default async function CaseStudyDetailsPage({ params }) {
                   Result
                 </p>
 
-                <p className="text-2xl font-black leading-9 text-white">
+                <p className="text-xl font-semibold leading-8 text-cyan-100">
                   {caseStudy.results || "No result added yet."}
                 </p>
               </div>
