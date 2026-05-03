@@ -1,10 +1,14 @@
 const fs = require("fs");
 const path = require("path");
 
-const deleteLocalFile = (filePath) => {
-  if (!filePath) return;
+const ensureDir = (dirPath) => {
+  if (!fs.existsSync(dirPath)) {
+    fs.mkdirSync(dirPath, { recursive: true });
+  }
+};
 
-  if (!filePath.startsWith("/uploads/")) return;
+const deleteLocalFile = (filePath) => {
+  if (!filePath || !filePath.startsWith("/uploads/")) return;
 
   const fullPath = path.join(process.cwd(), filePath);
 
@@ -19,6 +23,9 @@ const getFullUrl = (req, filePath) => {
 
 exports.uploadProjectImage = (req, res) => {
   try {
+    const dir = path.join(process.cwd(), "uploads/projects");
+    ensureDir(dir);
+
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -30,7 +37,6 @@ exports.uploadProjectImage = (req, res) => {
 
     res.json({
       success: true,
-      message: "Image uploaded successfully",
       data: {
         path: filePath,
         fullUrl: getFullUrl(req, filePath),
@@ -39,14 +45,16 @@ exports.uploadProjectImage = (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: "Image upload failed",
-      error: error.message,
+      message: error.message,
     });
   }
 };
 
 exports.uploadLogoImage = (req, res) => {
   try {
+    const dir = path.join(process.cwd(), "uploads/logos");
+    ensureDir(dir);
+
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -58,7 +66,6 @@ exports.uploadLogoImage = (req, res) => {
 
     res.json({
       success: true,
-      message: "Logo uploaded successfully",
       data: {
         path: filePath,
         fullUrl: getFullUrl(req, filePath),
@@ -67,14 +74,16 @@ exports.uploadLogoImage = (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: "Logo upload failed",
-      error: error.message,
+      message: error.message,
     });
   }
 };
 
 exports.uploadHeroImage = (req, res) => {
   try {
+    const dir = path.join(process.cwd(), "uploads/hero");
+    ensureDir(dir);
+
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -92,7 +101,6 @@ exports.uploadHeroImage = (req, res) => {
 
     res.json({
       success: true,
-      message: "Hero image uploaded successfully",
       data: {
         path: filePath,
         fullUrl: getFullUrl(req, filePath),
@@ -101,8 +109,7 @@ exports.uploadHeroImage = (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: "Hero image upload failed",
-      error: error.message,
+      message: error.message,
     });
   }
 };
@@ -117,13 +124,12 @@ exports.deleteHeroImage = (req, res) => {
 
     res.json({
       success: true,
-      message: "Old hero image deleted successfully",
+      message: "Deleted",
     });
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: "Hero image delete failed",
-      error: error.message,
+      message: error.message,
     });
   }
 };
