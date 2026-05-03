@@ -3,8 +3,20 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+function getApiBaseUrl() {
+  const rawBaseUrl =
+    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
+
+  const cleanBaseUrl = rawBaseUrl.replace(/\/$/, "");
+
+  if (cleanBaseUrl.endsWith("/api")) {
+    return cleanBaseUrl;
+  }
+
+  return `${cleanBaseUrl}/api`;
+}
+
+const API_BASE_URL = getApiBaseUrl();
 
 export default function PageViewTracker() {
   const pathname = usePathname();
@@ -12,7 +24,7 @@ export default function PageViewTracker() {
   useEffect(() => {
     const trackPageView = async () => {
       try {
-        await fetch(`${API_BASE_URL}/api/visitors/track`, {
+        await fetch(`${API_BASE_URL}/visitors/track`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
