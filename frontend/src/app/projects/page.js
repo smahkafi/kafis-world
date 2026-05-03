@@ -1,15 +1,12 @@
 import Container from "../../components/Container";
 import ProjectCard from "../../components/ProjectCard";
+import { getPublicProjects } from "../../services/projectService";
 
 async function getProjects() {
   try {
-    const res = await fetch("http://localhost:5000/api/projects/public", {
-      cache: "no-store",
-    });
+    const data = await getPublicProjects();
 
-    const data = await res.json();
-
-    return data?.data || [];
+    return Array.isArray(data?.data) ? data.data : [];
   } catch (error) {
     return [];
   }
@@ -18,7 +15,9 @@ async function getProjects() {
 export default async function ProjectsPage() {
   const projects = await getProjects();
 
-  const visibleProjects = projects.sort((a, b) => a.order - b.order);
+  const visibleProjects = [...projects].sort(
+    (a, b) => (a.order || 0) - (b.order || 0)
+  );
 
   return (
     <main className="min-h-screen bg-slate-950 pt-28 pb-20">

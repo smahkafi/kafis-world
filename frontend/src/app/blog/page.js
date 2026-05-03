@@ -1,15 +1,37 @@
 import Link from "next/link";
+import { getPublicBlogs } from "../../services/blogService";
 
-const API_BASE =
+const RAW_API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
 
-async function getBlogs() {
-  const res = await fetch(`${API_BASE}/api/blogs/public`, {
-    cache: "no-store",
-  });
+const API_ORIGIN = RAW_API_BASE_URL.replace(/\/$/, "").endsWith("/api")
+  ? RAW_API_BASE_URL.replace(/\/$/, "").replace(/\/api$/, "")
+  : RAW_API_BASE_URL.replace(/\/$/, "");
 
-  const data = await res.json();
-  return data?.data || [];
+function getImageUrl(image) {
+  if (!image || image.trim() === "") {
+    return "/default-blog.jpg";
+  }
+
+  if (image.startsWith("http")) {
+    return image;
+  }
+
+  if (image.startsWith("/uploads")) {
+    return `${API_ORIGIN}${image}`;
+  }
+
+  return image;
+}
+
+async function getBlogs() {
+  try {
+    const data = await getPublicBlogs();
+
+    return Array.isArray(data?.data) ? data.data : [];
+  } catch (error) {
+    return [];
+  }
 }
 
 export default async function BlogPage() {
@@ -29,11 +51,7 @@ export default async function BlogPage() {
         {/* GRID */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {blogs.map((blog) => {
-            const imageUrl = blog.image
-              ? blog.image.startsWith("http")
-                ? blog.image
-                : `${API_BASE}${blog.image}`
-              : "/default-blog.jpg";
+            const imageUrl = getImageUrl(blog.image);
 
             return (
               <div
@@ -53,9 +71,7 @@ export default async function BlogPage() {
                 <div className="p-5">
                   <p className="text-sm text-blue-400">{blog.category}</p>
 
-                  <h2 className="mt-2 text-lg font-semibold">
-                    {blog.title}
-                  </h2>
+                  <h2 className="mt-2 text-lg font-semibold">{blog.title}</h2>
 
                   <p className="mt-2 text-sm text-slate-400">
                     {blog.excerpt}

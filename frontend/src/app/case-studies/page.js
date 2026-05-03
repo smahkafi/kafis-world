@@ -1,15 +1,31 @@
 import Link from "next/link";
 import Container from "../../components/Container";
+import { getPublicCaseStudies } from "../../services/caseStudyService";
+
+const RAW_API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+
+const API_ORIGIN = RAW_API_BASE_URL.replace(/\/$/, "").endsWith("/api")
+  ? RAW_API_BASE_URL.replace(/\/$/, "").replace(/\/api$/, "")
+  : RAW_API_BASE_URL.replace(/\/$/, "");
+
+function getImageUrl(image) {
+  if (!image || image.trim() === "") {
+    return "/images/default-case-study.jpg";
+  }
+
+  if (image.startsWith("/uploads")) {
+    return `${API_ORIGIN}${image}`;
+  }
+
+  return image;
+}
 
 async function getCaseStudies() {
   try {
-    const res = await fetch("http://localhost:5000/api/case-studies/public", {
-      cache: "no-store",
-    });
+    const data = await getPublicCaseStudies();
 
-    const data = await res.json();
-
-    return data?.data || [];
+    return Array.isArray(data?.data) ? data.data : [];
   } catch (error) {
     return [];
   }
@@ -18,7 +34,9 @@ async function getCaseStudies() {
 export default async function CaseStudiesPage() {
   const caseStudies = await getCaseStudies();
 
-  const visibleCaseStudies = caseStudies.sort((a, b) => a.order - b.order);
+  const visibleCaseStudies = [...caseStudies].sort(
+    (a, b) => (a.order || 0) - (b.order || 0)
+  );
 
   return (
     <main className="min-h-screen bg-slate-950 pt-28 pb-20">
@@ -38,9 +56,7 @@ export default async function CaseStudiesPage() {
         </div>
 
         {visibleCaseStudies.length === 0 ? (
-          <p className="text-center text-slate-400">
-            No case studies found.
-          </p>
+          <p className="text-center text-slate-400">No case studies found.</p>
         ) : (
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {visibleCaseStudies.map((item) => (
@@ -51,13 +67,7 @@ export default async function CaseStudiesPage() {
               >
                 <div className="mb-5 overflow-hidden rounded-2xl border border-white/10 bg-slate-800">
                   <img
-                    src={
-                      item.image
-                        ? item.image.startsWith("/uploads")
-                          ? `http://localhost:5000${item.image}`
-                          : item.image
-                        : "/images/default-case-study.jpg"
-                    }
+                    src={getImageUrl(item.image)}
                     alt={item.title}
                     className="h-52 w-full object-cover transition duration-500 group-hover:scale-105"
                   />
@@ -67,9 +77,7 @@ export default async function CaseStudiesPage() {
                   {item.subtitle || "Case Study"}
                 </p>
 
-                <h2 className="text-xl font-bold text-white">
-                  {item.title}
-                </h2>
+                <h2 className="text-xl font-bold text-white">{item.title}</h2>
 
                 <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-400">
                   {item.overview}
