@@ -11,7 +11,7 @@ const API_ORIGIN = RAW_API_BASE_URL.replace(/\/$/, "").endsWith("/api")
 
 function getImageUrl(image) {
   if (!image || image.trim() === "") {
-    return "/images/default-case-study.jpg";
+    return "/images/default-case-study.png";
   }
 
   if (image.startsWith("/uploads")) {

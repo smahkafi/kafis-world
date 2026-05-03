@@ -110,7 +110,7 @@ export default function FeaturedCaseStudies() {
 
         <div className="mt-10 text-center">
           <Link href="/case-studies">
-            <button className="rounded-full bg-blue-600 px-6 py-3 text-white hover:bg-blue-700">
+            <button className="cursor-pointer rounded-full bg-blue-600 px-6 py-3 text-white hover:bg-blue-700">
               View All Case Studies →
             </button>
           </Link>
