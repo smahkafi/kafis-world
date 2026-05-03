@@ -13,6 +13,10 @@ const deleteLocalFile = (filePath) => {
   }
 };
 
+const getFullUrl = (req, filePath) => {
+  return `${req.protocol}://${req.get("host")}${filePath}`;
+};
+
 exports.uploadProjectImage = (req, res) => {
   try {
     if (!req.file) {
@@ -29,7 +33,7 @@ exports.uploadProjectImage = (req, res) => {
       message: "Image uploaded successfully",
       data: {
         path: filePath,
-        fullUrl: `${req.protocol}://${req.get("host")}${filePath}`,
+        fullUrl: getFullUrl(req, filePath),
       },
     });
   } catch (error) {
@@ -57,7 +61,7 @@ exports.uploadLogoImage = (req, res) => {
       message: "Logo uploaded successfully",
       data: {
         path: filePath,
-        fullUrl: `${req.protocol}://${req.get("host")}${filePath}`,
+        fullUrl: getFullUrl(req, filePath),
       },
     });
   } catch (error) {
@@ -91,7 +95,7 @@ exports.uploadHeroImage = (req, res) => {
       message: "Hero image uploaded successfully",
       data: {
         path: filePath,
-        fullUrl: `${req.protocol}://${req.get("host")}${filePath}`,
+        fullUrl: getFullUrl(req, filePath),
       },
     });
   } catch (error) {
