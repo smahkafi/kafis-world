@@ -5,8 +5,20 @@ import Container from "../components/Container";
 import { getPublicSettings } from "../services/settingsService";
 import { getFeaturedCV } from "../services/cvService";
 
-const BACKEND_BASE_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+function getBackendBaseUrl() {
+  const rawApiBaseUrl =
+    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
+
+  const cleanApiBaseUrl = rawApiBaseUrl.replace(/\/$/, "");
+
+  if (cleanApiBaseUrl.endsWith("/api")) {
+    return cleanApiBaseUrl.replace(/\/api$/, "");
+  }
+
+  return cleanApiBaseUrl;
+}
+
+const BACKEND_BASE_URL = getBackendBaseUrl();
 
 function getCVDownloadUrl(fileUrl) {
   if (!fileUrl) return "#";
