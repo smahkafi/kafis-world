@@ -57,6 +57,42 @@ const trackPageView = async (payload = {}) => {
   };
 };
 
+const getLast7DaysData = async () => {
+  const now = new Date();
+  const days = [];
+
+  for (let index = 6; index >= 0; index--) {
+    const startOfDay = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - index
+    );
+
+    const endOfDay = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - index + 1
+    );
+
+    const views = await Visitor.countDocuments({
+      visitedAt: {
+        $gte: startOfDay,
+        $lt: endOfDay,
+      },
+    });
+
+    days.push({
+      label: startOfDay.toLocaleDateString("en-US", {
+        weekday: "short",
+      }),
+      date: startOfDay.toISOString().split("T")[0],
+      views,
+    });
+  }
+
+  return days;
+};
+
 const getPageViewAnalytics = async () => {
   const now = new Date();
 
@@ -64,30 +100,73 @@ const getPageViewAnalytics = async () => {
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const startOfYear = new Date(now.getFullYear(), 0, 1);
 
-  const [today, monthly, yearly] = await Promise.all([
-    Visitor.countDocuments({
-      visitedAt: {
-        $gte: startOfToday,
-      },
-    }),
+  const [today, monthly, yearly, uniqueTodayAgg, topPages, last7Days] =
+    await Promise.all([
+      Visitor.countDocuments({
+        visitedAt: {
+          $gte: startOfToday,
+        },
+      }),
 
-    Visitor.countDocuments({
-      visitedAt: {
-        $gte: startOfMonth,
-      },
-    }),
+      Visitor.countDocuments({
+        visitedAt: {
+          $gte: startOfMonth,
+        },
+      }),
 
-    Visitor.countDocuments({
-      visitedAt: {
-        $gte: startOfYear,
-      },
-    }),
-  ]);
+      Visitor.countDocuments({
+        visitedAt: {
+          $gte: startOfYear,
+        },
+      }),
+
+      Visitor.aggregate([
+        {
+          $match: {
+            visitedAt: {
+              $gte: startOfToday,
+            },
+          },
+        },
+        {
+          $group: {
+            _id: "$ipAddress",
+          },
+        },
+        {
+          $count: "count",
+        },
+      ]),
+
+      Visitor.aggregate([
+        {
+          $group: {
+            _id: "$path",
+            views: {
+              $sum: 1,
+            },
+          },
+        },
+        {
+          $sort: {
+            views: -1,
+          },
+        },
+        {
+          $limit: 5,
+        },
+      ]),
+
+      getLast7DaysData(),
+    ]);
 
   return {
     today,
     monthly,
     yearly,
+    uniqueToday: uniqueTodayAgg[0]?.count || 0,
+    topPages,
+    last7Days,
   };
 };
 
