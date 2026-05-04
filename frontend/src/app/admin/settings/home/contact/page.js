@@ -7,6 +7,7 @@ import {
   createContact,
   deleteContact,
   updateContact,
+  updateContactOrder,
 } from "@/services/contactService";
 
 const CONTACT_TYPES = [
@@ -34,13 +35,8 @@ function normalizeText(value) {
 function normalizePhone(value) {
   const digitsOnly = String(value || "").replace(/\D/g, "");
 
-  if (digitsOnly.startsWith("880")) {
-    return digitsOnly;
-  }
-
-  if (digitsOnly.startsWith("0")) {
-    return `88${digitsOnly}`;
-  }
+  if (digitsOnly.startsWith("880")) return digitsOnly;
+  if (digitsOnly.startsWith("0")) return `88${digitsOnly}`;
 
   return digitsOnly;
 }
@@ -50,13 +46,8 @@ function generateContactUrl(type, value, manualUrl) {
   const cleanValue = normalizeText(value);
   const cleanManualUrl = normalizeText(manualUrl);
 
-  if (cleanManualUrl) {
-    return cleanManualUrl;
-  }
-
-  if (!cleanValue) {
-    return "";
-  }
+  if (cleanManualUrl) return cleanManualUrl;
+  if (!cleanValue) return "";
 
   if (cleanType === "email" || cleanType === "mail") {
     return `mailto:${cleanValue}`;
@@ -67,9 +58,7 @@ function generateContactUrl(type, value, manualUrl) {
     return phone ? `https://wa.me/${phone}` : "";
   }
 
-  if (cleanType === "phone") {
-    return `tel:${cleanValue}`;
-  }
+  if (cleanType === "phone") return `tel:${cleanValue}`;
 
   if (cleanType === "github") {
     return cleanValue.startsWith("http")
@@ -153,6 +142,7 @@ export default function ContactSettingsPage() {
 
   const [editContact, setEditContact] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [isUpdatingAction, setIsUpdatingAction] = useState(false);
 
   const [modal, setModal] = useState({
     type: "",
@@ -160,6 +150,10 @@ export default function ContactSettingsPage() {
     message: "",
     action: null,
   });
+
+  const sortContacts = (items) => {
+    return [...items].sort((a, b) => Number(a.order) - Number(b.order));
+  };
 
   useEffect(() => {
     loadSettings();
@@ -178,7 +172,7 @@ export default function ContactSettingsPage() {
     const res = await getContacts();
 
     if (res.success) {
-      setContacts(res.data || []);
+      setContacts(sortContacts(res.data || []));
     }
   };
 
@@ -345,6 +339,10 @@ export default function ContactSettingsPage() {
   };
 
   const handleToggleVisibility = async (item) => {
+    if (isUpdatingAction) return;
+
+    setIsUpdatingAction(true);
+
     const res = await updateContact(item._id, {
       isVisible: !item.isVisible,
     });
@@ -354,15 +352,21 @@ export default function ContactSettingsPage() {
     } else {
       showError(res.message || "Failed to update visibility.");
     }
+
+    setIsUpdatingAction(false);
   };
 
   const handleToggleFeatured = async (item) => {
+    if (isUpdatingAction) return;
+
     const featuredCount = contacts.filter((contact) => contact.isFeatured).length;
 
     if (!item.isFeatured && featuredCount >= 4) {
       showError("Homepage can show maximum 4 featured contact items.");
       return;
     }
+
+    setIsUpdatingAction(true);
 
     const res = await updateContact(item._id, {
       isFeatured: !item.isFeatured,
@@ -373,6 +377,30 @@ export default function ContactSettingsPage() {
     } else {
       showError(res.message || "Failed to update featured status.");
     }
+
+    setIsUpdatingAction(false);
+  };
+
+  const handleOrderChange = async (item, value) => {
+    if (isUpdatingAction) return;
+
+    setIsUpdatingAction(true);
+
+    const total = contacts.length;
+    let newOrder = Number(value);
+
+    if (!newOrder || newOrder < 1) newOrder = 1;
+    if (newOrder > total) newOrder = total;
+
+    const res = await updateContactOrder(item._id, newOrder);
+
+    if (res.success) {
+      setContacts(sortContacts(res.data || []));
+    } else {
+      showError(res.message || "Contact order update failed.");
+    }
+
+    setIsUpdatingAction(false);
   };
 
   return (
@@ -543,13 +571,27 @@ export default function ContactSettingsPage() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
+                    <select
+                      value={item.order}
+                      onChange={(e) => handleOrderChange(item, e.target.value)}
+                      disabled={isUpdatingAction}
+                      className="h-10 min-w-0 rounded-lg border border-white/10 bg-slate-700 px-3 text-sm text-white outline-none sm:w-20"
+                    >
+                      {contacts.map((_, index) => (
+                        <option key={index + 1} value={index + 1}>
+                          {index + 1}
+                        </option>
+                      ))}
+                    </select>
+
                     <button
                       onClick={() => handleToggleVisibility(item)}
-                      className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+                      disabled={isUpdatingAction}
+                      className={`h-10 min-w-0 rounded-lg px-2 text-xs font-semibold sm:px-4 sm:text-sm ${
                         item.isVisible
-                          ? "bg-cyan-500 text-slate-950 hover:bg-cyan-400"
-                          : "bg-slate-700 text-white hover:bg-slate-600"
+                          ? "bg-green-600 hover:bg-green-500"
+                          : "bg-red-600 hover:bg-red-500"
                       }`}
                     >
                       {item.isVisible ? "Visible" : "Hidden"}
@@ -557,10 +599,11 @@ export default function ContactSettingsPage() {
 
                     <button
                       onClick={() => handleToggleFeatured(item)}
-                      className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+                      disabled={isUpdatingAction}
+                      className={`h-10 min-w-0 rounded-lg px-2 text-xs font-semibold sm:px-4 sm:text-sm ${
                         item.isFeatured
-                          ? "bg-yellow-400 text-slate-950 hover:bg-yellow-300"
-                          : "bg-slate-700 text-white hover:bg-slate-600"
+                          ? "bg-blue-600 hover:bg-blue-500"
+                          : "bg-gray-600 hover:bg-gray-500"
                       }`}
                     >
                       {item.isFeatured ? "Featured" : "Not Featured"}
@@ -571,15 +614,16 @@ export default function ContactSettingsPage() {
                         href={item.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold transition hover:bg-blue-500"
+                        className="flex h-10 min-w-0 items-center justify-center rounded-lg bg-cyan-600 px-2 text-xs font-semibold text-white hover:bg-cyan-700 sm:px-4 sm:text-sm"
                       >
-                        Preview
+                        View
                       </a>
                     )}
 
                     <button
                       onClick={() => handleOpenEdit(item)}
-                      className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold transition hover:bg-violet-500"
+                      disabled={isUpdatingAction}
+                      className="h-10 min-w-0 rounded-lg bg-yellow-500 px-2 text-xs font-semibold text-black hover:bg-yellow-600 sm:px-4 sm:text-sm"
                     >
                       Edit
                     </button>
@@ -592,7 +636,8 @@ export default function ContactSettingsPage() {
                           action: () => handleDeleteContact(item._id),
                         })
                       }
-                      className="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold transition hover:bg-red-500"
+                      disabled={isUpdatingAction}
+                      className="h-10 min-w-0 rounded-lg bg-red-600 px-2 text-xs font-semibold text-white hover:bg-red-700 sm:px-4 sm:text-sm"
                     >
                       Delete
                     </button>
