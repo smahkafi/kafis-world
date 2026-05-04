@@ -7,8 +7,14 @@ import {
   updateCaseStudy,
 } from "@/services/caseStudyService";
 
-const API_BASE_URL =
+const RAW_API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+
+const API_BASE_URL = RAW_API_BASE_URL.replace(/\/$/, "").endsWith("/api")
+  ? RAW_API_BASE_URL.replace(/\/$/, "")
+  : `${RAW_API_BASE_URL.replace(/\/$/, "")}/api`;
+
+const API_ORIGIN = API_BASE_URL.replace(/\/api$/, "");
 
 export default function EditCaseStudyPage() {
   const router = useRouter();
@@ -42,7 +48,7 @@ export default function EditCaseStudyPage() {
     }
 
     if (image.startsWith("/uploads")) {
-      return `${API_BASE_URL}${image}`;
+      return `${API_ORIGIN}${image}`;
     }
 
     return image;
@@ -155,7 +161,7 @@ export default function EditCaseStudyPage() {
     data.append("image", file);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/upload/project-image`, {
+      const res = await fetch(`${API_BASE_URL}/upload/project-image`, {
         method: "POST",
         body: data,
       });
@@ -167,12 +173,14 @@ export default function EditCaseStudyPage() {
         return;
       }
 
+      const uploadedImagePath = result.data.path || result.data.fullUrl || "";
+
       setFormData((prev) => ({
         ...prev,
-        image: result.data.path,
+        image: uploadedImagePath,
       }));
 
-      setPreview(result.data.fullUrl);
+      setPreview(getImageUrl(result.data.fullUrl || uploadedImagePath));
     } catch {
       setErrorMessage("Image upload failed. Please try again.");
     } finally {
@@ -532,8 +540,7 @@ export default function EditCaseStudyPage() {
 
             <p className="mt-3 break-words text-sm leading-6 text-slate-400">
               Are you sure you want to update{" "}
-              <span className="font-medium text-white">{formData.title}</span>
-              ?
+              <span className="font-medium text-white">{formData.title}</span>?
             </p>
 
             <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:justify-end">

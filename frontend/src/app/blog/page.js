@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getPublicBlogs } from "../../services/blogService";
 
 const RAW_API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
 
 const API_ORIGIN = RAW_API_BASE_URL.replace(/\/$/, "").endsWith("/api")
   ? RAW_API_BASE_URL.replace(/\/$/, "").replace(/\/api$/, "")
@@ -10,10 +10,10 @@ const API_ORIGIN = RAW_API_BASE_URL.replace(/\/$/, "").endsWith("/api")
 
 function getImageUrl(image) {
   if (!image || image.trim() === "") {
-    return "/default-blog.jpg";
+    return "/images/default-blog.png";
   }
 
-  if (image.startsWith("http")) {
+  if (image.startsWith("http://") || image.startsWith("https://")) {
     return image;
   }
 

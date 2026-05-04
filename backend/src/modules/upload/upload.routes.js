@@ -1,7 +1,5 @@
 const express = require("express");
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
 
 const {
   uploadProjectImage,
@@ -12,16 +10,10 @@ const {
 
 const router = express.Router();
 
-/* Ensure directory exists */
-const ensureDir = (dirPath) => {
-  if (!fs.existsSync(dirPath)) {
-    fs.mkdirSync(dirPath, { recursive: true });
-  }
-};
-
 /* File Filter */
 const fileFilter = (req, file, cb) => {
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
@@ -29,59 +21,26 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
-/* Project Image */
-const projectStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = path.join(process.cwd(), "uploads/projects");
-    ensureDir(dir);
-    cb(null, dir);
-  },
-  filename: (req, file, cb) => {
-    const name = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, name + path.extname(file.originalname));
-  },
-});
+/* Memory Storage for Cloudinary */
+const storage = multer.memoryStorage();
 
+/* Project Image */
 const uploadProject = multer({
-  storage: projectStorage,
+  storage,
   fileFilter,
   limits: { fileSize: 2 * 1024 * 1024 },
 });
 
 /* Logo */
-const logoStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = path.join(process.cwd(), "uploads/logos");
-    ensureDir(dir);
-    cb(null, dir);
-  },
-  filename: (req, file, cb) => {
-    const name = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, name + path.extname(file.originalname));
-  },
-});
-
 const uploadLogo = multer({
-  storage: logoStorage,
+  storage,
   fileFilter,
   limits: { fileSize: 150 * 1024 },
 });
 
 /* Hero */
-const heroStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = path.join(process.cwd(), "uploads/hero");
-    ensureDir(dir);
-    cb(null, dir);
-  },
-  filename: (req, file, cb) => {
-    const name = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, name + path.extname(file.originalname));
-  },
-});
-
 const uploadHero = multer({
-  storage: heroStorage,
+  storage,
   fileFilter,
   limits: { fileSize: 500 * 1024 },
 });

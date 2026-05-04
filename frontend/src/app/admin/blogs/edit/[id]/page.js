@@ -5,7 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { getAllBlogs, updateBlog } from "@/services/blogService";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
+
+const BACKEND_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, "");
 
 const DEFAULT_CATEGORIES = [
   "SaaS",
@@ -51,7 +53,7 @@ export default function EditBlogPage() {
     }
 
     if (image.startsWith("/uploads")) {
-      return `${API_BASE_URL}${image}`;
+      return `${BACKEND_BASE_URL}${image}`;
     }
 
     return image;
@@ -256,7 +258,7 @@ export default function EditBlogPage() {
     data.append("image", file);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/upload/project-image`, {
+      const res = await fetch(`${API_BASE_URL}/upload/project-image`, {
         method: "POST",
         body: data,
       });

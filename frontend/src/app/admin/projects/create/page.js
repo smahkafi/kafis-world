@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createProject, getAllProjects } from "@/services/projectService";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
 
 export default function CreateProjectPage() {
   const router = useRouter();
@@ -78,7 +78,7 @@ export default function CreateProjectPage() {
     data.append("image", file);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/upload/project-image`, {
+      const res = await fetch(`${API_BASE_URL}/upload/project-image`, {
         method: "POST",
         body: data,
       });

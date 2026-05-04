@@ -38,6 +38,7 @@ export default function HeroSettingsPage() {
   const [savedImagePath, setSavedImagePath] = useState("");
   const [preview, setPreview] = useState("");
   const [imageError, setImageError] = useState("");
+  const [imageUploading, setImageUploading] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -76,10 +77,11 @@ export default function HeroSettingsPage() {
       setSelectedFile(null);
       setImageError("");
       setPreview(getPreviewUrl(value));
+      setSavedImagePath(value);
     }
   };
 
-  const handleImageUpload = (e) => {
+  const handleImageUpload = async (e) => {
     const file = e.target.files[0];
 
     if (!file) return;
@@ -104,21 +106,15 @@ export default function HeroSettingsPage() {
 
     setSelectedFile(file);
     setPreview(URL.createObjectURL(file));
-  };
-
-  const handleSave = async () => {
-    setShowConfirmModal(false);
-    setLoading(true);
+    setImageUploading(true);
 
     const token = localStorage.getItem("token");
 
-    let finalHeroImageUrl = form.hero_image_url;
+    const data = new FormData();
+    data.append("image", file);
+    data.append("oldPath", savedImagePath || "");
 
-    if (selectedFile) {
-      const data = new FormData();
-      data.append("image", selectedFile);
-      data.append("oldPath", savedImagePath || "");
-
+    try {
       const uploadRes = await fetch(`${API_BASE}/upload/hero-image`, {
         method: "POST",
         headers: {
@@ -129,14 +125,39 @@ export default function HeroSettingsPage() {
 
       const uploadData = await uploadRes.json();
 
-      if (uploadData.success) {
-        finalHeroImageUrl = uploadData.data.path;
+      if (!uploadRes.ok || !uploadData.success) {
+        setImageError(uploadData.message || "Hero image upload failed.");
+        setPreview(getPreviewUrl(form.hero_image_url));
+        return;
       }
+
+      const uploadedPath = uploadData.data.path || uploadData.data.fullUrl || "";
+
+      setForm((prev) => ({
+        ...prev,
+        hero_image_url: uploadedPath,
+      }));
+
+      setSavedImagePath(uploadedPath);
+      setPreview(getPreviewUrl(uploadedPath));
+      setSelectedFile(null);
+    } catch {
+      setImageError("Hero image upload failed. Please try again.");
+      setPreview(getPreviewUrl(form.hero_image_url));
+    } finally {
+      setImageUploading(false);
     }
+  };
+
+  const handleSave = async () => {
+    setShowConfirmModal(false);
+    setLoading(true);
+
+    const token = localStorage.getItem("token");
 
     const finalForm = {
       ...form,
-      hero_image_url: finalHeroImageUrl,
+      hero_image_url: form.hero_image_url,
     };
 
     for (const key in finalForm) {
@@ -155,9 +176,9 @@ export default function HeroSettingsPage() {
     }
 
     setForm(finalForm);
-    setSavedImagePath(finalHeroImageUrl);
+    setSavedImagePath(finalForm.hero_image_url);
     setSelectedFile(null);
-    setPreview(getPreviewUrl(finalHeroImageUrl));
+    setPreview(getPreviewUrl(finalForm.hero_image_url));
     setLoading(false);
     setShowSuccessModal(true);
   };
@@ -290,7 +311,13 @@ export default function HeroSettingsPage() {
                 </p>
               )}
 
-              {selectedFile && (
+              {imageUploading && (
+                <p className="mt-3 text-sm font-medium text-blue-400">
+                  Uploading image...
+                </p>
+              )}
+
+              {selectedFile && !imageUploading && (
                 <p className="mt-3 text-sm font-medium text-blue-400">
                   New image selected. Save করলে image change হবে।
                 </p>
@@ -311,7 +338,7 @@ export default function HeroSettingsPage() {
 
           <button
             onClick={() => setShowConfirmModal(true)}
-            disabled={loading}
+            disabled={loading || imageUploading}
             className="w-full rounded-2xl bg-blue-600 px-6 py-4 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-60"
           >
             {loading ? "Saving..." : "Save Hero Settings"}

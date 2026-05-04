@@ -1,31 +1,51 @@
-const fs = require("fs");
-const path = require("path");
+const cloudinary = require("../../config/cloudinary");
 
-const ensureDir = (dirPath) => {
-  if (!fs.existsSync(dirPath)) {
-    fs.mkdirSync(dirPath, { recursive: true });
-  }
+const uploadBufferToCloudinary = (fileBuffer, folder) => {
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder,
+        resource_type: "image",
+      },
+      (error, result) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve(result);
+      }
+    );
+
+    uploadStream.end(fileBuffer);
+  });
 };
 
-const deleteLocalFile = (filePath) => {
-  if (!filePath || !filePath.startsWith("/uploads/")) return;
+const getPublicIdFromCloudinaryUrl = (url) => {
+  if (!url || typeof url !== "string") return null;
 
-  const fullPath = path.join(process.cwd(), filePath);
+  const uploadIndex = url.indexOf("/upload/");
+  if (uploadIndex === -1) return null;
 
-  if (fs.existsSync(fullPath)) {
-    fs.unlinkSync(fullPath);
-  }
+  const afterUpload = url.slice(uploadIndex + "/upload/".length);
+  const withoutVersion = afterUpload.replace(/^v\d+\//, "");
+  const withoutExtension = withoutVersion.replace(/\.[^/.]+$/, "");
+
+  return withoutExtension || null;
 };
 
-const getFullUrl = (req, filePath) => {
-  return `${req.protocol}://${req.get("host")}${filePath}`;
+const deleteCloudinaryFile = async (fileUrl) => {
+  const publicId = getPublicIdFromCloudinaryUrl(fileUrl);
+
+  if (!publicId) return;
+
+  await cloudinary.uploader.destroy(publicId, {
+    resource_type: "image",
+  });
 };
 
-exports.uploadProjectImage = (req, res) => {
+exports.uploadProjectImage = async (req, res) => {
   try {
-    const dir = path.join(process.cwd(), "uploads/projects");
-    ensureDir(dir);
-
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -33,13 +53,16 @@ exports.uploadProjectImage = (req, res) => {
       });
     }
 
-    const filePath = `/uploads/projects/${req.file.filename}`;
+    const uploadedImage = await uploadBufferToCloudinary(
+      req.file.buffer,
+      "kafis-world/projects"
+    );
 
     res.json({
       success: true,
       data: {
-        path: filePath,
-        fullUrl: getFullUrl(req, filePath),
+        path: uploadedImage.secure_url,
+        fullUrl: uploadedImage.secure_url,
       },
     });
   } catch (error) {
@@ -50,11 +73,8 @@ exports.uploadProjectImage = (req, res) => {
   }
 };
 
-exports.uploadLogoImage = (req, res) => {
+exports.uploadLogoImage = async (req, res) => {
   try {
-    const dir = path.join(process.cwd(), "uploads/logos");
-    ensureDir(dir);
-
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -62,13 +82,16 @@ exports.uploadLogoImage = (req, res) => {
       });
     }
 
-    const filePath = `/uploads/logos/${req.file.filename}`;
+    const uploadedImage = await uploadBufferToCloudinary(
+      req.file.buffer,
+      "kafis-world/logos"
+    );
 
     res.json({
       success: true,
       data: {
-        path: filePath,
-        fullUrl: getFullUrl(req, filePath),
+        path: uploadedImage.secure_url,
+        fullUrl: uploadedImage.secure_url,
       },
     });
   } catch (error) {
@@ -79,11 +102,8 @@ exports.uploadLogoImage = (req, res) => {
   }
 };
 
-exports.uploadHeroImage = (req, res) => {
+exports.uploadHeroImage = async (req, res) => {
   try {
-    const dir = path.join(process.cwd(), "uploads/hero");
-    ensureDir(dir);
-
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -93,17 +113,20 @@ exports.uploadHeroImage = (req, res) => {
 
     const oldPath = req.body.oldPath;
 
-    if (oldPath && oldPath.startsWith("/uploads/hero/")) {
-      deleteLocalFile(oldPath);
+    if (oldPath && oldPath.startsWith("http")) {
+      await deleteCloudinaryFile(oldPath);
     }
 
-    const filePath = `/uploads/hero/${req.file.filename}`;
+    const uploadedImage = await uploadBufferToCloudinary(
+      req.file.buffer,
+      "kafis-world/hero"
+    );
 
     res.json({
       success: true,
       data: {
-        path: filePath,
-        fullUrl: getFullUrl(req, filePath),
+        path: uploadedImage.secure_url,
+        fullUrl: uploadedImage.secure_url,
       },
     });
   } catch (error) {
@@ -114,12 +137,12 @@ exports.uploadHeroImage = (req, res) => {
   }
 };
 
-exports.deleteHeroImage = (req, res) => {
+exports.deleteHeroImage = async (req, res) => {
   try {
     const { oldPath } = req.body;
 
-    if (oldPath && oldPath.startsWith("/uploads/hero/")) {
-      deleteLocalFile(oldPath);
+    if (oldPath && oldPath.startsWith("http")) {
+      await deleteCloudinaryFile(oldPath);
     }
 
     res.json({
