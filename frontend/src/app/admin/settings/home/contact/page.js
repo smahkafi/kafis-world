@@ -27,6 +27,111 @@ const CONTACT_TYPES = [
   "phone",
 ];
 
+function normalizeText(value) {
+  return String(value || "").trim();
+}
+
+function normalizePhone(value) {
+  const digitsOnly = String(value || "").replace(/\D/g, "");
+
+  if (digitsOnly.startsWith("880")) {
+    return digitsOnly;
+  }
+
+  if (digitsOnly.startsWith("0")) {
+    return `88${digitsOnly}`;
+  }
+
+  return digitsOnly;
+}
+
+function generateContactUrl(type, value, manualUrl) {
+  const cleanType = normalizeText(type).toLowerCase();
+  const cleanValue = normalizeText(value);
+  const cleanManualUrl = normalizeText(manualUrl);
+
+  if (cleanManualUrl) {
+    return cleanManualUrl;
+  }
+
+  if (!cleanValue) {
+    return "";
+  }
+
+  if (cleanType === "email" || cleanType === "mail") {
+    return `mailto:${cleanValue}`;
+  }
+
+  if (cleanType === "whatsapp") {
+    const phone = normalizePhone(cleanValue);
+    return phone ? `https://wa.me/${phone}` : "";
+  }
+
+  if (cleanType === "phone") {
+    return `tel:${cleanValue}`;
+  }
+
+  if (cleanType === "github") {
+    return cleanValue.startsWith("http")
+      ? cleanValue
+      : `https://github.com/${cleanValue.replace(/^@/, "")}`;
+  }
+
+  if (cleanType === "linkedin") {
+    return cleanValue.startsWith("http")
+      ? cleanValue
+      : `https://www.linkedin.com/in/${cleanValue.replace(/^@/, "")}`;
+  }
+
+  if (cleanType === "facebook") {
+    return cleanValue.startsWith("http")
+      ? cleanValue
+      : `https://www.facebook.com/${cleanValue.replace(/^@/, "")}`;
+  }
+
+  if (cleanType === "instagram") {
+    return cleanValue.startsWith("http")
+      ? cleanValue
+      : `https://www.instagram.com/${cleanValue.replace(/^@/, "")}`;
+  }
+
+  if (cleanType === "youtube") {
+    return cleanValue.startsWith("http")
+      ? cleanValue
+      : `https://www.youtube.com/@${cleanValue.replace(/^@/, "")}`;
+  }
+
+  if (cleanType === "twitter" || cleanType === "x") {
+    return cleanValue.startsWith("http")
+      ? cleanValue
+      : `https://x.com/${cleanValue.replace(/^@/, "")}`;
+  }
+
+  if (cleanType === "telegram") {
+    return cleanValue.startsWith("http")
+      ? cleanValue
+      : `https://t.me/${cleanValue.replace(/^@/, "")}`;
+  }
+
+  if (cleanType === "dribbble") {
+    return cleanValue.startsWith("http")
+      ? cleanValue
+      : `https://dribbble.com/${cleanValue.replace(/^@/, "")}`;
+  }
+
+  if (cleanType === "behance") {
+    return cleanValue.startsWith("http")
+      ? cleanValue
+      : `https://www.behance.net/${cleanValue.replace(/^@/, "")}`;
+  }
+
+  if (cleanType === "website" || cleanType === "portfolio") {
+    return cleanValue.startsWith("http") ? cleanValue : `https://${cleanValue}`;
+  }
+
+  return cleanValue.startsWith("http") ? cleanValue : "";
+}
+
 export default function ContactSettingsPage() {
   const [form, setForm] = useState({
     header: {
@@ -150,6 +255,11 @@ export default function ContactSettingsPage() {
 
     const payload = {
       ...newContact,
+      url: generateContactUrl(
+        newContact.type,
+        newContact.value,
+        newContact.url
+      ),
       isVisible: true,
       isFeatured: false,
       order: contacts.length + 1,
@@ -199,7 +309,11 @@ export default function ContactSettingsPage() {
       type: editContact.type,
       label: editContact.label,
       value: editContact.value,
-      url: editContact.url,
+      url: generateContactUrl(
+        editContact.type,
+        editContact.value,
+        editContact.url
+      ),
       description: editContact.description,
       isVisible: editContact.isVisible,
       isFeatured: editContact.isFeatured,
@@ -264,7 +378,7 @@ export default function ContactSettingsPage() {
   return (
     <div className="min-h-screen bg-slate-950 px-4 py-10 text-white">
       <div className="mx-auto max-w-6xl">
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-8 lg:grid-cols-2 xl:gap-10">
           <div className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-blue-950/20">
             <div className="mb-6 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 to-slate-800 p-7">
               <p className="text-sm uppercase tracking-[0.25em] text-blue-300">
@@ -325,7 +439,7 @@ export default function ContactSettingsPage() {
               </p>
               <h2 className="mt-2 text-3xl font-bold">Add Contact</h2>
               <p className="mt-2 text-sm text-slate-400">
-                Select a type and the homepage will auto-pick the matching icon.
+                URL empty রাখলে type + value অনুযায়ী auto link generate হবে।
               </p>
             </div>
 
@@ -363,7 +477,7 @@ export default function ContactSettingsPage() {
               />
 
               <input
-                placeholder="URL"
+                placeholder="URL (optional)"
                 value={newContact.url}
                 onChange={(e) =>
                   setNewContact({ ...newContact, url: e.target.value })
@@ -534,7 +648,7 @@ export default function ContactSettingsPage() {
               />
 
               <input
-                placeholder="URL"
+                placeholder="URL (optional)"
                 value={editContact.url}
                 onChange={(e) =>
                   setEditContact({ ...editContact, url: e.target.value })
