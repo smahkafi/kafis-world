@@ -5,6 +5,8 @@ const {
   uploadProjectImage,
   uploadLogoImage,
   uploadHeroImage,
+  uploadFaviconImage,
+  uploadOgImage,
   deleteHeroImage,
 } = require("./upload.controller");
 
@@ -12,12 +14,12 @@ const router = express.Router();
 
 /* File Filter */
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/x-icon", "image/vnd.microsoft.icon"];
 
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error("Only JPG, PNG, WEBP images are allowed"), false);
+    cb(new Error("Only JPG, PNG, WEBP, ICO images are allowed"), false);
   }
 };
 
@@ -45,10 +47,26 @@ const uploadHero = multer({
   limits: { fileSize: 500 * 1024 },
 });
 
+/* Favicon */
+const uploadFavicon = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 100 * 1024 },
+});
+
+/* Default OG Image */
+const uploadOg = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 1 * 1024 * 1024 },
+});
+
 /* Routes */
 router.post("/project-image", uploadProject.single("image"), uploadProjectImage);
 router.post("/logo-image", uploadLogo.single("image"), uploadLogoImage);
 router.post("/hero-image", uploadHero.single("image"), uploadHeroImage);
+router.post("/favicon-image", uploadFavicon.single("image"), uploadFaviconImage);
+router.post("/og-image", uploadOg.single("image"), uploadOgImage);
 router.post("/hero-image/delete", deleteHeroImage);
 
 module.exports = router;

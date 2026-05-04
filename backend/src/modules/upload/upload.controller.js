@@ -137,6 +137,64 @@ exports.uploadHeroImage = async (req, res) => {
   }
 };
 
+exports.uploadFaviconImage = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "No favicon uploaded",
+      });
+    }
+
+    const uploadedImage = await uploadBufferToCloudinary(
+      req.file.buffer,
+      "kafis-world/branding/favicon"
+    );
+
+    res.json({
+      success: true,
+      data: {
+        path: uploadedImage.secure_url,
+        fullUrl: uploadedImage.secure_url,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.uploadOgImage = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "No OG image uploaded",
+      });
+    }
+
+    const uploadedImage = await uploadBufferToCloudinary(
+      req.file.buffer,
+      "kafis-world/branding/og"
+    );
+
+    res.json({
+      success: true,
+      data: {
+        path: uploadedImage.secure_url,
+        fullUrl: uploadedImage.secure_url,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 exports.deleteHeroImage = async (req, res) => {
   try {
     const { oldPath } = req.body;

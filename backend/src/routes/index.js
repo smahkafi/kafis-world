@@ -13,6 +13,9 @@ const caseStudyRoutes = require("../modules/caseStudy/caseStudy.routes");
 const blogRoutes = require("../modules/blog/blog.routes");
 const cvRoutes = require("../modules/cv/cv.routes");
 
+// ✅ NEW CONTACT ROUTE
+const contactRoutes = require("../modules/contact/contact.routes");
+
 // Routes
 router.use("/auth", authRoutes);
 router.use("/users", userRoutes);
@@ -25,5 +28,8 @@ router.use("/cv", cvRoutes);
 router.use("/upload", uploadRoutes);
 router.use("/leads", leadRoutes);
 router.use("/visitors", visitorRoutes);
+
+// ✅ ADD THIS
+router.use("/contacts", contactRoutes);
 
 module.exports = router;

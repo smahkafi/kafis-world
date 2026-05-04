@@ -9,6 +9,8 @@ export default function AdminSettingsPage() {
   const [form, setForm] = useState({
     site_name: "",
     logo_url: "",
+    favicon_url: "",
+    default_og_image: "",
     custom_theme_enabled: false,
     primary_color: "",
     background_color: "",
@@ -19,8 +21,11 @@ export default function AdminSettingsPage() {
 
   const [loading, setLoading] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
+  const [faviconUploading, setFaviconUploading] = useState(false);
+  const [ogUploading, setOgUploading] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -31,6 +36,8 @@ export default function AdminSettingsPage() {
         setForm({
           site_name: data.data.site_name || "",
           logo_url: data.data.logo_url || "",
+          favicon_url: data.data.favicon_url || "",
+          default_og_image: data.data.default_og_image || "",
           custom_theme_enabled: data.data.custom_theme_enabled || false,
           primary_color: data.data.primary_color || "#2563eb",
           background_color: data.data.background_color || "#020617",
@@ -55,22 +62,30 @@ export default function AdminSettingsPage() {
     });
   };
 
-  const handleLogoUpload = async (e) => {
-    const file = e.target.files?.[0];
-
+  const uploadImage = async ({
+    file,
+    endpoint,
+    fieldName,
+    allowedTypes,
+    maxSize,
+    maxSizeText,
+    setUploading,
+    emptyMessage,
+    failedMessage,
+  }) => {
     if (!file) return;
 
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
     if (!allowedTypes.includes(file.type)) {
-      alert("Only JPG, PNG, and WEBP files are allowed.");
-      e.target.value = "";
+      setErrorMessage(
+        `Only ${allowedTypes
+          .map((type) => type.replace("image/", "").toUpperCase())
+          .join(", ")} files are allowed.`
+      );
       return;
     }
 
-    if (file.size > 150 * 1024) {
-      alert("Logo size must be 150KB or less.");
-      e.target.value = "";
+    if (file.size > maxSize) {
+      setErrorMessage(`Image size must be ${maxSizeText} or less.`);
       return;
     }
 
@@ -79,9 +94,9 @@ export default function AdminSettingsPage() {
     uploadData.append("image", file);
 
     try {
-      setLogoUploading(true);
+      setUploading(true);
 
-      const res = await fetch(`${API_BASE}/upload/logo-image`, {
+      const res = await fetch(`${API_BASE}${endpoint}`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -92,25 +107,98 @@ export default function AdminSettingsPage() {
       const data = await res.json();
 
       if (data.success) {
-        setForm({
-          ...form,
-          logo_url: data.data.fullUrl || data.data.path || "",
-        });
+        setForm((prev) => ({
+          ...prev,
+          [fieldName]: data.data.fullUrl || data.data.path || "",
+        }));
       } else {
-        alert(data.message || "Logo upload failed.");
+        setErrorMessage(data.message || failedMessage);
       }
     } catch (error) {
-      alert("Logo upload failed. Please try again.");
+      setErrorMessage(failedMessage);
     } finally {
-      setLogoUploading(false);
-      e.target.value = "";
+      setUploading(false);
     }
+  };
+
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+
+    await uploadImage({
+      file,
+      endpoint: "/upload/logo-image",
+      fieldName: "logo_url",
+      allowedTypes: ["image/jpeg", "image/png", "image/webp"],
+      maxSize: 150 * 1024,
+      maxSizeText: "150KB",
+      setUploading: setLogoUploading,
+      emptyMessage: "No logo uploaded.",
+      failedMessage: "Logo upload failed. Please try again.",
+    });
+
+    e.target.value = "";
+  };
+
+  const handleFaviconUpload = async (e) => {
+    const file = e.target.files?.[0];
+
+    await uploadImage({
+      file,
+      endpoint: "/upload/favicon-image",
+      fieldName: "favicon_url",
+      allowedTypes: [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/x-icon",
+        "image/vnd.microsoft.icon",
+      ],
+      maxSize: 100 * 1024,
+      maxSizeText: "100KB",
+      setUploading: setFaviconUploading,
+      emptyMessage: "No favicon uploaded.",
+      failedMessage: "Favicon upload failed. Please try again.",
+    });
+
+    e.target.value = "";
+  };
+
+  const handleOgUpload = async (e) => {
+    const file = e.target.files?.[0];
+
+    await uploadImage({
+      file,
+      endpoint: "/upload/og-image",
+      fieldName: "default_og_image",
+      allowedTypes: ["image/jpeg", "image/png", "image/webp"],
+      maxSize: 1024 * 1024,
+      maxSizeText: "1MB",
+      setUploading: setOgUploading,
+      emptyMessage: "No OG image uploaded.",
+      failedMessage: "OG image upload failed. Please try again.",
+    });
+
+    e.target.value = "";
   };
 
   const handleRemoveLogo = () => {
     setForm({
       ...form,
       logo_url: "",
+    });
+  };
+
+  const handleRemoveFavicon = () => {
+    setForm({
+      ...form,
+      favicon_url: "",
+    });
+  };
+
+  const handleRemoveOgImage = () => {
+    setForm({
+      ...form,
+      default_og_image: "",
     });
   };
 
@@ -247,6 +335,148 @@ export default function AdminSettingsPage() {
                 </div>
               )}
 
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-300">
+                  Upload Favicon
+                </label>
+
+                <div className="rounded-2xl border border-white/10 bg-slate-900 p-4">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/x-icon,image/vnd.microsoft.icon"
+                    onChange={handleFaviconUpload}
+                    disabled={faviconUploading}
+                    className="w-full cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-300 outline-none file:mr-4 file:rounded-xl file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-bold file:text-white hover:file:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  />
+
+                  <p className="mt-3 text-xs leading-5 text-slate-400">
+                    Recommended: 64x64px or 32x32px, square
+                  </p>
+
+                  <p className="text-xs leading-5 text-slate-500">
+                    Allowed: ICO, JPG, PNG, WEBP. Max size: 100KB. Ratio: 1:1
+                    recommended.
+                  </p>
+
+                  {faviconUploading && (
+                    <p className="mt-3 text-sm font-semibold text-blue-300">
+                      Uploading favicon...
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-300">
+                  Favicon URL / Path
+                </label>
+                <input
+                  type="text"
+                  name="favicon_url"
+                  value={form.favicon_url}
+                  onChange={handleChange}
+                  placeholder="/favicon.ico অথবা https://example.com/favicon.png"
+                  className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 text-white outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/30"
+                />
+              </div>
+
+              {form.favicon_url && (
+                <div className="rounded-2xl border border-white/10 bg-slate-900 p-5">
+                  <label className="mb-3 block text-sm font-semibold text-slate-300">
+                    Favicon Preview
+                  </label>
+
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/5 p-3">
+                      <img
+                        src={form.favicon_url}
+                        alt="Favicon Preview"
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleRemoveFavicon}
+                      className="rounded-2xl bg-red-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-700"
+                    >
+                      Remove Favicon
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-300">
+                  Upload Default OG Image
+                </label>
+
+                <div className="rounded-2xl border border-white/10 bg-slate-900 p-4">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleOgUpload}
+                    disabled={ogUploading}
+                    className="w-full cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-300 outline-none file:mr-4 file:rounded-xl file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-bold file:text-white hover:file:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  />
+
+                  <p className="mt-3 text-xs leading-5 text-slate-400">
+                    Recommended: 1200x630px
+                  </p>
+
+                  <p className="text-xs leading-5 text-slate-500">
+                    Allowed: JPG, PNG, WEBP. Max size: 1MB. Ratio: 1.91:1
+                    recommended.
+                  </p>
+
+                  {ogUploading && (
+                    <p className="mt-3 text-sm font-semibold text-blue-300">
+                      Uploading OG image...
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-300">
+                  Default OG Image URL / Path
+                </label>
+                <input
+                  type="text"
+                  name="default_og_image"
+                  value={form.default_og_image}
+                  onChange={handleChange}
+                  placeholder="/default-og.png অথবা https://example.com/og.png"
+                  className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 text-white outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/30"
+                />
+              </div>
+
+              {form.default_og_image && (
+                <div className="rounded-2xl border border-white/10 bg-slate-900 p-5">
+                  <label className="mb-3 block text-sm font-semibold text-slate-300">
+                    Default OG Preview
+                  </label>
+
+                  <div className="space-y-4">
+                    <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
+                      <img
+                        src={form.default_og_image}
+                        alt="Default OG Preview"
+                        className="aspect-[1200/630] w-full object-cover"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleRemoveOgImage}
+                      className="rounded-2xl bg-red-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-700"
+                    >
+                      Remove OG Image
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-slate-900 p-5">
                 <div>
                   <h3 className="font-bold">Custom Theme</h3>
@@ -371,6 +601,58 @@ export default function AdminSettingsPage() {
                 Preview Button
               </button>
             </div>
+
+            <div className="mt-6 rounded-3xl border border-white/10 bg-slate-900 p-5">
+              <h3 className="text-sm font-bold text-slate-200">
+                Branding Preview
+              </h3>
+
+              <div className="mt-4 space-y-5">
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Favicon
+                  </p>
+
+                  <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+                    {form.favicon_url ? (
+                      <img
+                        src={form.favicon_url}
+                        alt="Favicon"
+                        className="h-8 w-8 object-contain"
+                      />
+                    ) : (
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-xs text-slate-500">
+                        N/A
+                      </div>
+                    )}
+
+                    <span className="text-sm text-slate-300">
+                      Browser tab icon
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Default OG Image
+                  </p>
+
+                  {form.default_og_image ? (
+                    <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
+                      <img
+                        src={form.default_og_image}
+                        alt="Default OG"
+                        className="aspect-[1200/630] w-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex aspect-[1200/630] items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-sm text-slate-500">
+                      No OG image selected
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -426,6 +708,31 @@ export default function AdminSettingsPage() {
 
             <button
               onClick={() => setShowSuccessModal(false)}
+              className="mt-7 rounded-2xl bg-blue-600 px-7 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
+            >
+              Okay
+            </button>
+          </div>
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-white/10 bg-slate-900 p-8 text-center shadow-2xl shadow-red-950/40">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/15 text-3xl">
+              ⚠️
+            </div>
+
+            <h2 className="text-2xl font-extrabold text-white">
+              Something Went Wrong
+            </h2>
+
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              {errorMessage}
+            </p>
+
+            <button
+              onClick={() => setErrorMessage("")}
               className="mt-7 rounded-2xl bg-blue-600 px-7 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
             >
               Okay

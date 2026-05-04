@@ -2,6 +2,30 @@
 
 import { useEffect, useState } from "react";
 import { getPublicSettings, saveSetting } from "@/services/settingsService";
+import {
+  getContacts,
+  createContact,
+  deleteContact,
+  updateContact,
+} from "@/services/contactService";
+
+const CONTACT_TYPES = [
+  "email",
+  "whatsapp",
+  "linkedin",
+  "github",
+  "facebook",
+  "instagram",
+  "youtube",
+  "twitter",
+  "telegram",
+  "messenger",
+  "dribbble",
+  "behance",
+  "website",
+  "portfolio",
+  "phone",
+];
 
 export default function ContactSettingsPage() {
   const [form, setForm] = useState({
@@ -12,25 +36,84 @@ export default function ContactSettingsPage() {
     },
   });
 
+  const [contacts, setContacts] = useState([]);
+
+  const [newContact, setNewContact] = useState({
+    type: "email",
+    label: "",
+    value: "",
+    url: "",
+    description: "",
+  });
+
+  const [editContact, setEditContact] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // MODAL STATE
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
+  const [modal, setModal] = useState({
+    type: "",
+    title: "",
+    message: "",
+    action: null,
+  });
 
   useEffect(() => {
-    const loadSettings = async () => {
-      const res = await getPublicSettings();
-
-      if (res.success && res.data.home_contact_section) {
-        setForm(res.data.home_contact_section);
-      }
-    };
-
     loadSettings();
+    loadContacts();
   }, []);
 
-  const handleChange = (e) => {
+  const loadSettings = async () => {
+    const res = await getPublicSettings();
+
+    if (res.success && res.data.home_contact_section) {
+      setForm(res.data.home_contact_section);
+    }
+  };
+
+  const loadContacts = async () => {
+    const res = await getContacts();
+
+    if (res.success) {
+      setContacts(res.data || []);
+    }
+  };
+
+  const closeModal = () => {
+    setModal({
+      type: "",
+      title: "",
+      message: "",
+      action: null,
+    });
+  };
+
+  const showSuccess = (message) => {
+    setModal({
+      type: "success",
+      title: "Success 🎉",
+      message,
+      action: null,
+    });
+  };
+
+  const showError = (message) => {
+    setModal({
+      type: "error",
+      title: "Action Failed",
+      message,
+      action: null,
+    });
+  };
+
+  const showConfirm = ({ title, message, action }) => {
+    setModal({
+      type: "confirm",
+      title,
+      message,
+      action,
+    });
+  };
+
+  const handleHeaderChange = (e) => {
     setForm({
       ...form,
       header: {
@@ -40,7 +123,7 @@ export default function ContactSettingsPage() {
     });
   };
 
-  const handleSave = async () => {
+  const handleSaveHeader = async () => {
     setLoading(true);
 
     const res = await saveSetting({
@@ -50,111 +133,498 @@ export default function ContactSettingsPage() {
     });
 
     setLoading(false);
-    setShowConfirm(false);
+    closeModal();
 
     if (res.success) {
-      setShowSuccess(true);
+      showSuccess("Contact settings saved successfully.");
     } else {
-      alert("Save failed ❌");
+      showError(res.message || "Contact settings save failed.");
+    }
+  };
+
+  const handleAddContact = async () => {
+    if (!newContact.type || !newContact.label || !newContact.value) {
+      showError("Type, label, and value are required.");
+      return;
+    }
+
+    const payload = {
+      ...newContact,
+      isVisible: true,
+      isFeatured: false,
+      order: contacts.length + 1,
+    };
+
+    const res = await createContact(payload);
+
+    closeModal();
+
+    if (res.success) {
+      setNewContact({
+        type: "email",
+        label: "",
+        value: "",
+        url: "",
+        description: "",
+      });
+
+      await loadContacts();
+      showSuccess("Contact item added successfully.");
+    } else {
+      showError(res.message || "Failed to add contact item.");
+    }
+  };
+
+  const handleOpenEdit = (item) => {
+    setEditContact({
+      _id: item._id,
+      type: item.type || "email",
+      label: item.label || "",
+      value: item.value || "",
+      url: item.url || "",
+      description: item.description || "",
+      isVisible: item.isVisible,
+      isFeatured: item.isFeatured,
+      order: item.order,
+    });
+  };
+
+  const handleUpdateContact = async () => {
+    if (!editContact?.type || !editContact?.label || !editContact?.value) {
+      showError("Type, label, and value are required.");
+      return;
+    }
+
+    const res = await updateContact(editContact._id, {
+      type: editContact.type,
+      label: editContact.label,
+      value: editContact.value,
+      url: editContact.url,
+      description: editContact.description,
+      isVisible: editContact.isVisible,
+      isFeatured: editContact.isFeatured,
+      order: editContact.order,
+    });
+
+    closeModal();
+
+    if (res.success) {
+      setEditContact(null);
+      await loadContacts();
+      showSuccess("Contact item updated successfully.");
+    } else {
+      showError(res.message || "Failed to update contact item.");
+    }
+  };
+
+  const handleDeleteContact = async (id) => {
+    const res = await deleteContact(id);
+
+    closeModal();
+
+    if (res.success) {
+      await loadContacts();
+      showSuccess("Contact item deleted successfully.");
+    } else {
+      showError(res.message || "Failed to delete contact item.");
+    }
+  };
+
+  const handleToggleVisibility = async (item) => {
+    const res = await updateContact(item._id, {
+      isVisible: !item.isVisible,
+    });
+
+    if (res.success) {
+      await loadContacts();
+    } else {
+      showError(res.message || "Failed to update visibility.");
+    }
+  };
+
+  const handleToggleFeatured = async (item) => {
+    const featuredCount = contacts.filter((contact) => contact.isFeatured).length;
+
+    if (!item.isFeatured && featuredCount >= 4) {
+      showError("Homepage can show maximum 4 featured contact items.");
+      return;
+    }
+
+    const res = await updateContact(item._id, {
+      isFeatured: !item.isFeatured,
+    });
+
+    if (res.success) {
+      await loadContacts();
+    } else {
+      showError(res.message || "Failed to update featured status.");
     }
   };
 
   return (
     <div className="min-h-screen bg-slate-950 px-4 py-10 text-white">
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-6xl">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-blue-950/20">
+            <div className="mb-6 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 to-slate-800 p-7">
+              <p className="text-sm uppercase tracking-[0.25em] text-blue-300">
+                Home Section
+              </p>
+              <h1 className="mt-2 text-3xl font-bold">Contact Settings</h1>
+            </div>
 
-        {/* HEADER */}
-        <div className="mb-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 to-slate-800 p-8 shadow-2xl">
-          <p className="text-blue-300 uppercase text-sm tracking-widest">
-            Home Section
-          </p>
-          <h1 className="text-3xl font-bold mt-2">Contact Settings</h1>
+            <div className="space-y-5">
+              <input
+                type="text"
+                name="label"
+                value={form.header.label}
+                onChange={handleHeaderChange}
+                placeholder="Label"
+                className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <input
+                type="text"
+                name="heading"
+                value={form.header.heading}
+                onChange={handleHeaderChange}
+                placeholder="Heading"
+                className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <textarea
+                name="description"
+                value={form.header.description}
+                onChange={handleHeaderChange}
+                placeholder="Description"
+                rows={5}
+                className="w-full resize-none rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <button
+                onClick={() =>
+                  showConfirm({
+                    title: "Confirm Save",
+                    message:
+                      "Are you sure you want to save contact header settings?",
+                    action: handleSaveHeader,
+                  })
+                }
+                disabled={loading}
+                className="w-full rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-4 font-bold text-white shadow-lg shadow-cyan-950/30 transition hover:-translate-y-1 hover:shadow-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? "Saving..." : "Save Contact Settings"}
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-cyan-950/20">
+            <div className="mb-6">
+              <p className="text-sm uppercase tracking-[0.25em] text-cyan-300">
+                Contact Item
+              </p>
+              <h2 className="mt-2 text-3xl font-bold">Add Contact</h2>
+              <p className="mt-2 text-sm text-slate-400">
+                Select a type and the homepage will auto-pick the matching icon.
+              </p>
+            </div>
+
+            <div className="space-y-5">
+              <select
+                value={newContact.type}
+                onChange={(e) =>
+                  setNewContact({ ...newContact, type: e.target.value })
+                }
+                className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 capitalize outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              >
+                {CONTACT_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+
+              <input
+                placeholder="Label"
+                value={newContact.label}
+                onChange={(e) =>
+                  setNewContact({ ...newContact, label: e.target.value })
+                }
+                className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <input
+                placeholder="Value"
+                value={newContact.value}
+                onChange={(e) =>
+                  setNewContact({ ...newContact, value: e.target.value })
+                }
+                className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <input
+                placeholder="URL"
+                value={newContact.url}
+                onChange={(e) =>
+                  setNewContact({ ...newContact, url: e.target.value })
+                }
+                className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <textarea
+                placeholder="Description"
+                value={newContact.description}
+                onChange={(e) =>
+                  setNewContact({
+                    ...newContact,
+                    description: e.target.value,
+                  })
+                }
+                rows={4}
+                className="w-full resize-none rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <button
+                onClick={() =>
+                  showConfirm({
+                    title: "Confirm Add",
+                    message: "Are you sure you want to add this contact item?",
+                    action: handleAddContact,
+                  })
+                }
+                className="w-full rounded-2xl bg-gradient-to-r from-emerald-600 to-cyan-500 px-6 py-4 font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:-translate-y-1 hover:shadow-cyan-500/20"
+              >
+                Add Contact
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* FORM */}
-        <div className="space-y-5 bg-white/5 p-6 rounded-3xl">
+        <div className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-blue-950/20">
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold">Contact Items</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Homepage will show maximum 4 featured and visible items.
+            </p>
+          </div>
 
-          <input
-            type="text"
-            name="label"
-            value={form.header.label}
-            onChange={handleChange}
-            placeholder="Label"
-            className="w-full p-4 rounded-xl bg-slate-900"
-          />
+          {contacts.length === 0 && (
+            <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 text-sm text-slate-400">
+              No contact item added yet.
+            </div>
+          )}
 
-          <input
-            type="text"
-            name="heading"
-            value={form.header.heading}
-            onChange={handleChange}
-            placeholder="Heading"
-            className="w-full p-4 rounded-xl bg-slate-900"
-          />
+          <div className="space-y-4">
+            {contacts.map((item) => (
+              <div
+                key={item._id}
+                className="rounded-2xl border border-white/10 bg-slate-900 p-5"
+              >
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div>
+                    <p className="text-lg font-bold">{item.label}</p>
+                    <p className="text-sm text-slate-400">{item.value}</p>
+                    <p className="mt-1 text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">
+                      {item.type}
+                    </p>
+                  </div>
 
-          <textarea
-            name="description"
-            value={form.header.description}
-            onChange={handleChange}
-            placeholder="Description"
-            className="w-full p-4 rounded-xl bg-slate-900"
-          />
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => handleToggleVisibility(item)}
+                      className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+                        item.isVisible
+                          ? "bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+                          : "bg-slate-700 text-white hover:bg-slate-600"
+                      }`}
+                    >
+                      {item.isVisible ? "Visible" : "Hidden"}
+                    </button>
 
-          <button
-            onClick={() => setShowConfirm(true)}
-            className="w-full bg-blue-600 py-4 rounded-xl font-bold"
-          >
-            Save Contact Settings
-          </button>
+                    <button
+                      onClick={() => handleToggleFeatured(item)}
+                      className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+                        item.isFeatured
+                          ? "bg-yellow-400 text-slate-950 hover:bg-yellow-300"
+                          : "bg-slate-700 text-white hover:bg-slate-600"
+                      }`}
+                    >
+                      {item.isFeatured ? "Featured" : "Not Featured"}
+                    </button>
+
+                    {item.url && (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold transition hover:bg-blue-500"
+                      >
+                        Preview
+                      </a>
+                    )}
+
+                    <button
+                      onClick={() => handleOpenEdit(item)}
+                      className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold transition hover:bg-violet-500"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        showConfirm({
+                          title: "Confirm Delete",
+                          message: `Are you sure you want to delete ${item.label}?`,
+                          action: () => handleDeleteContact(item._id),
+                        })
+                      }
+                      className="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold transition hover:bg-red-500"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* ================= CONFIRM MODAL ================= */}
-      {showConfirm && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60">
-          <div className="bg-slate-900 p-6 rounded-2xl w-[350px] text-center">
-            <h2 className="text-xl font-bold mb-4">Confirm Save</h2>
-            <p className="mb-6 text-sm text-slate-300">
-              Are you sure you want to save changes?
-            </p>
+      {editContact && (
+        <div className="fixed inset-0 z-[998] flex items-center justify-center bg-black/60 px-4">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/10 bg-slate-900 p-7 shadow-2xl">
+            <div className="mb-6">
+              <p className="text-sm uppercase tracking-[0.25em] text-violet-300">
+                Edit Contact
+              </p>
+              <h2 className="mt-2 text-3xl font-bold">Update Contact Item</h2>
+            </div>
 
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowConfirm(false)}
-                className="flex-1 bg-gray-600 py-2 rounded-lg"
+            <div className="space-y-5">
+              <select
+                value={editContact.type}
+                onChange={(e) =>
+                  setEditContact({ ...editContact, type: e.target.value })
+                }
+                className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 capitalize outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               >
-                Cancel
-              </button>
+                {CONTACT_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
 
-              <button
-                onClick={handleSave}
-                className="flex-1 bg-blue-600 py-2 rounded-lg"
-              >
-                Yes, Save
-              </button>
+              <input
+                placeholder="Label"
+                value={editContact.label}
+                onChange={(e) =>
+                  setEditContact({ ...editContact, label: e.target.value })
+                }
+                className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <input
+                placeholder="Value"
+                value={editContact.value}
+                onChange={(e) =>
+                  setEditContact({ ...editContact, value: e.target.value })
+                }
+                className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <input
+                placeholder="URL"
+                value={editContact.url}
+                onChange={(e) =>
+                  setEditContact({ ...editContact, url: e.target.value })
+                }
+                className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <textarea
+                placeholder="Description"
+                value={editContact.description}
+                onChange={(e) =>
+                  setEditContact({
+                    ...editContact,
+                    description: e.target.value,
+                  })
+                }
+                rows={4}
+                className="w-full resize-none rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+              />
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <button
+                  onClick={() => setEditContact(null)}
+                  className="flex-1 rounded-2xl bg-slate-700 px-6 py-4 font-bold text-white transition hover:bg-slate-600"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  onClick={() =>
+                    showConfirm({
+                      title: "Confirm Update",
+                      message:
+                        "Are you sure you want to update this contact item?",
+                      action: handleUpdateContact,
+                    })
+                  }
+                  className="flex-1 rounded-2xl bg-gradient-to-r from-violet-600 to-cyan-500 px-6 py-4 font-bold text-white shadow-lg shadow-violet-950/30 transition hover:-translate-y-1 hover:shadow-cyan-500/20"
+                >
+                  Update Contact
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* ================= SUCCESS MODAL ================= */}
-      {showSuccess && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60">
-          <div className="bg-slate-900 p-6 rounded-2xl w-[350px] text-center">
-            <h2 className="text-xl font-bold mb-4 text-green-400">
-              Success 🎉
+      {modal.type && (
+        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 px-4">
+          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-slate-900 p-7 text-center shadow-2xl">
+            <h2
+              className={`mb-4 text-xl font-bold ${
+                modal.type === "success"
+                  ? "text-green-400"
+                  : modal.type === "error"
+                  ? "text-red-400"
+                  : "text-white"
+              }`}
+            >
+              {modal.title}
             </h2>
 
-            <p className="mb-6 text-sm text-slate-300">
-              Contact settings saved successfully.
+            <p className="mb-6 text-sm leading-6 text-slate-300">
+              {modal.message}
             </p>
 
-            <button
-              onClick={() => setShowSuccess(false)}
-              className="w-full bg-green-600 py-2 rounded-lg"
-            >
-              OK
-            </button>
+            {modal.type === "confirm" ? (
+              <div className="flex gap-3">
+                <button
+                  onClick={closeModal}
+                  className="flex-1 rounded-xl bg-slate-700 py-3 font-bold transition hover:bg-slate-600"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  onClick={modal.action}
+                  className="flex-1 rounded-xl bg-blue-600 py-3 font-bold transition hover:bg-blue-500"
+                >
+                  Yes
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={closeModal}
+                className="w-full rounded-xl bg-blue-600 py-3 font-bold transition hover:bg-blue-500"
+              >
+                OK
+              </button>
+            )}
           </div>
         </div>
       )}

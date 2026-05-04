@@ -9,45 +9,76 @@ import {
   Zap,
   ShieldCheck,
   Gem,
+  Globe,
+  Phone,
+  Send,
+  BriefcaseBusiness,
 } from "lucide-react";
+import {
+  FaFacebookF,
+  FaInstagram,
+  FaYoutube,
+  FaGithub,
+  FaLinkedinIn,
+  FaWhatsapp,
+  FaTelegram,
+  FaDribbble,
+  FaBehance,
+  FaXTwitter,
+} from "react-icons/fa6";
 import { getPublicSettings } from "@/services/settingsService";
+import { getFeaturedContacts } from "@/services/contactService";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
 
-const LinkedInIcon = ({ className = "" }) => {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={className}
-      fill="currentColor"
-    >
-      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.447-2.136 2.943v5.663H9.351V9h3.414v1.561h.049c.476-.9 1.637-1.852 3.368-1.852 3.602 0 4.265 2.371 4.265 5.455v6.288zM5.337 7.433a2.063 2.063 0 1 1 0-4.126 2.063 2.063 0 0 1 0 4.126zM7.114 20.452H3.558V9h3.556v11.452z" />
-    </svg>
-  );
-};
-
-const contactMethods = [
+const fallbackContactMethods = [
   {
+    type: "email",
     label: "Email",
     value: "business.smahkafi@gmail.com",
-    href: "mailto:business.smahkafi@gmail.com",
-    icon: Mail,
+    url: "mailto:business.smahkafi@gmail.com",
   },
   {
+    type: "linkedin",
     label: "LinkedIn",
     value: "sakafim",
-    href: "https://www.linkedin.com/in/sakafim/",
-    icon: LinkedInIcon,
+    url: "https://www.linkedin.com/in/sakafim/",
   },
   {
+    type: "whatsapp",
     label: "WhatsApp",
     value: "+8801703075837",
-    href: "https://wa.me/8801703075837",
-    icon: MessageCircle,
+    url: "https://wa.me/8801703075837",
   },
 ];
+
+const contactIconMap = {
+  email: Mail,
+  mail: Mail,
+  whatsapp: FaWhatsapp,
+  linkedin: FaLinkedinIn,
+  github: FaGithub,
+  facebook: FaFacebookF,
+  instagram: FaInstagram,
+  youtube: FaYoutube,
+  dribbble: FaDribbble,
+  behance: FaBehance,
+  website: Globe,
+  portfolio: Globe,
+  phone: Phone,
+  telegram: FaTelegram,
+  messenger: MessageCircle,
+  twitter: FaXTwitter,
+  x: FaXTwitter,
+  business: BriefcaseBusiness,
+  contact: Send,
+};
+
+function getContactIcon(type) {
+  const normalizedType = String(type || "").toLowerCase().trim();
+  return contactIconMap[normalizedType] || Globe;
+}
 
 export default function Contact() {
   const [contactSettings, setContactSettings] = useState({
@@ -58,6 +89,8 @@ export default function Contact() {
         "I am open to professional opportunities, SaaS support roles, frontend projects, product-focused work, and meaningful collaborations.",
     },
   });
+
+  const [contactMethods, setContactMethods] = useState(fallbackContactMethods);
 
   const [form, setForm] = useState({
     name: "",
@@ -71,27 +104,32 @@ export default function Contact() {
   const [statusType, setStatusType] = useState("");
 
   useEffect(() => {
-    const loadContactSettings = async () => {
-      const res = await getPublicSettings();
+    const loadContactData = async () => {
+      const settingsRes = await getPublicSettings();
 
-      if (res.success && res.data.home_contact_section) {
+      if (settingsRes.success && settingsRes.data.home_contact_section) {
         setContactSettings({
           header: {
             label:
-              res.data.home_contact_section.header?.label ||
-              "Contact",
+              settingsRes.data.home_contact_section.header?.label || "Contact",
             heading:
-              res.data.home_contact_section.header?.heading ||
+              settingsRes.data.home_contact_section.header?.heading ||
               "Let’s build something meaningful together.",
             description:
-              res.data.home_contact_section.header?.description ||
+              settingsRes.data.home_contact_section.header?.description ||
               "I am open to professional opportunities, SaaS support roles, frontend projects, product-focused work, and meaningful collaborations.",
           },
         });
       }
+
+      const contactsRes = await getFeaturedContacts();
+
+      if (contactsRes.success && contactsRes.data?.length > 0) {
+        setContactMethods(contactsRes.data.slice(0, 4));
+      }
     };
 
-    loadContactSettings();
+    loadContactData();
   }, []);
 
   const handleChange = (e) => {
@@ -167,14 +205,14 @@ export default function Contact() {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {contactMethods.map((item) => {
-            const Icon = item.icon;
+            const Icon = getContactIcon(item.type);
 
             return (
               <a
-                key={item.label}
-                href={item.href}
+                key={item._id || `${item.label}-${item.value}`}
+                href={item.url || "#"}
                 target="_blank"
                 rel="noreferrer"
                 className="group relative flex min-h-[150px] items-center gap-5 overflow-hidden rounded-3xl border border-white/10 bg-slate-900 p-7 shadow-2xl shadow-blue-950/40 backdrop-blur transition duration-500 hover:-translate-y-3 hover:border-cyan-300/50 hover:shadow-cyan-500/20"
