@@ -30,6 +30,16 @@ function formatDate(dateString) {
   });
 }
 
+function getISODate(dateString) {
+  if (!dateString) return undefined;
+
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) return undefined;
+
+  return date.toISOString();
+}
+
 function calculateReadingTime(blog) {
   if (!blog) return 1;
 
@@ -77,6 +87,87 @@ function createSectionId(title, index) {
     .replace(/[^a-z0-9\s-]/g, "")
     .trim()
     .replace(/\s+/g, "-");
+}
+
+function createBlogPlainText(blog) {
+  if (!blog) return "";
+
+  let text = "";
+
+  if (blog.excerpt) text += `${blog.excerpt} `;
+
+  if (blog.sections?.length) {
+    blog.sections.forEach((section) => {
+      if (section.title) text += `${section.title} `;
+      if (section.paragraph) text += `${section.paragraph} `;
+      if (section.listItems?.length) {
+        text += `${section.listItems.join(" ")} `;
+      }
+    });
+  }
+
+  return text.trim();
+}
+
+function createBlogSchema(blog, imageUrl, blogUrl) {
+  const publishedDate = getISODate(blog.publishDate || blog.createdAt);
+  const modifiedDate = getISODate(blog.updatedAt || blog.publishDate || blog.createdAt);
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: blog.title,
+    description: blog.excerpt || "Read this blog post from Kafi's World.",
+    image: imageUrl ? [imageUrl] : undefined,
+    datePublished: publishedDate,
+    dateModified: modifiedDate,
+    author: {
+      "@type": "Person",
+      name: "S. M. Abdulla Hil Kafi",
+      url: FRONTEND_URL,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "Kafi's World",
+      logo: {
+        "@type": "ImageObject",
+        url: `${FRONTEND_URL}/default-og.png`,
+      },
+    },
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": blogUrl,
+    },
+    articleSection: blog.category || "Blog",
+    articleBody: createBlogPlainText(blog),
+  };
+}
+
+function createBreadcrumbSchema(blog, blogUrl) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: FRONTEND_URL,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Blog",
+        item: `${FRONTEND_URL}/blog`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: blog.title,
+        item: blogUrl,
+      },
+    ],
+  };
 }
 
 async function getRelatedBlogs(currentSlug, currentCategory) {
@@ -180,6 +271,9 @@ export default async function BlogDetails({ params }) {
   const publishDate = formatDate(blog.publishDate || blog.createdAt);
   const readingTime = calculateReadingTime(blog);
   const relatedBlogs = await getRelatedBlogs(blog.slug, blog.category);
+  const blogUrl = `${FRONTEND_URL}/blog/${blog.slug}`;
+  const blogSchema = createBlogSchema(blog, imageUrl, blogUrl);
+  const breadcrumbSchema = createBreadcrumbSchema(blog, blogUrl);
 
   const tableOfContentsItems = [
     ...(blog.excerpt ? [{ id: "introduction", title: "Introduction" }] : []),
@@ -192,6 +286,20 @@ export default async function BlogDetails({ params }) {
   return (
     <section className="min-h-screen bg-slate-950 pb-56 pt-16 text-white md:pt-20">
       <BlogReadingProgress />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(blogSchema),
+        }}
+      />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbSchema),
+        }}
+      />
 
       <Container>
         <div className="mx-auto max-w-[1180px]">
