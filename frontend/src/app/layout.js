@@ -37,6 +37,12 @@ export const metadata = {
     canonical: SITE_URL,
   },
 
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
+    apple: "/favicon.ico",
+  },
+
   openGraph: {
     title: "Kafi's World | Portfolio",
     description:
@@ -73,6 +79,8 @@ export default async function RootLayout({ children }) {
   const settingsResponse = await getPublicSettings();
   const settings = settingsResponse?.success ? settingsResponse.data : {};
 
+  const faviconUrl = settings.favicon_url || "/favicon.ico";
+
   const isCustomThemeEnabled = settings.custom_theme_enabled === true;
 
   const backgroundColor = isCustomThemeEnabled
@@ -97,6 +105,12 @@ export default async function RootLayout({ children }) {
 
   return (
     <html lang="en">
+      <head>
+        <link rel="icon" href={faviconUrl} />
+        <link rel="shortcut icon" href={faviconUrl} />
+        <link rel="apple-touch-icon" href={faviconUrl} />
+      </head>
+
       <body
         style={{
           backgroundColor,
