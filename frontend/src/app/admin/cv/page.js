@@ -26,6 +26,20 @@ const CV_TYPES = [
   },
 ];
 
+function getCVFileUrl(fileUrl) {
+  if (!fileUrl) return "#";
+
+  if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) {
+    return fileUrl;
+  }
+
+  if (fileUrl.startsWith("/uploads")) {
+    return `${BACKEND_BASE}${fileUrl}`;
+  }
+
+  return fileUrl;
+}
+
 export default function AdminCVPage() {
   const [cvList, setCvList] = useState([]);
   const [selectedFiles, setSelectedFiles] = useState({});
@@ -257,7 +271,7 @@ export default function AdminCVPage() {
                 {cv && (
                   <>
                     <a
-                      href={`${BACKEND_BASE}${cv.fileUrl}`}
+                      href={getCVFileUrl(cv.fileUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="rounded-full border border-slate-700 px-5 py-2 text-sm font-semibold text-slate-300 transition hover:border-cyan-400 hover:text-white"

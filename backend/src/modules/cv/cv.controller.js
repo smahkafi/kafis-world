@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const CV = require("./cv.model");
+const cloudinary = require("../../config/cloudinary");
 
 exports.uploadCV = async (req, res) => {
   try {
@@ -27,11 +28,21 @@ exports.uploadCV = async (req, res) => {
       });
     }
 
-    const fileUrl = `/uploads/cv/${req.file.filename}`;
-
     const existingCV = await CV.findOne({ type });
 
-    if (existingCV && existingCV.fileUrl) {
+    // 🔥 Upload to Cloudinary (PDF = raw)
+    const result = await cloudinary.uploader.upload(req.file.path, {
+      resource_type: "raw",
+      folder: "kafis-world/cv",
+    });
+
+    // 🔥 Delete local temp file
+    if (fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
+
+    // 🔥 Delete old local file (if exists)
+    if (existingCV && existingCV.fileUrl?.startsWith("/uploads")) {
       const oldFilePath = path.join(
         __dirname,
         "../../../uploads/cv",
@@ -47,7 +58,7 @@ exports.uploadCV = async (req, res) => {
       { type },
       {
         type,
-        fileUrl,
+        fileUrl: result.secure_url, // ✅ Cloudinary URL
       },
       {
         new: true,

@@ -8,6 +8,20 @@ import { getFeaturedCV } from "../services/cvService";
 const BACKEND_BASE_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
+function getCVDownloadUrl(fileUrl) {
+  if (!fileUrl) return "#";
+
+  if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) {
+    return fileUrl;
+  }
+
+  if (fileUrl.startsWith("/uploads")) {
+    return `${BACKEND_BASE_URL}${fileUrl}`;
+  }
+
+  return fileUrl;
+}
+
 export default function About() {
   const [settings, setSettings] = useState({});
   const [featuredCV, setFeaturedCV] = useState(null);
@@ -57,9 +71,7 @@ export default function About() {
   const aboutTitle =
     settings.about_title || "I build, support & improve digital products";
 
-  const cvDownloadUrl = featuredCV?.fileUrl
-    ? `${BACKEND_BASE_URL}${featuredCV.fileUrl}`
-    : "#";
+  const cvDownloadUrl = getCVDownloadUrl(featuredCV?.fileUrl);
 
   const cvButtonText = featuredCV ? "Download My CV" : "CV Not Available";
 
