@@ -31,6 +31,18 @@ export default function BlogTableOfContents({ items = [] }) {
     return () => observer.disconnect();
   }, [items]);
 
+  const handleClick = (e, id) => {
+    e.preventDefault();
+
+    const element = document.getElementById(id);
+    if (!element) return;
+
+    element.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
   if (!items.length) return null;
 
   return (
@@ -47,6 +59,7 @@ export default function BlogTableOfContents({ items = [] }) {
             <li key={item.id}>
               <a
                 href={`#${item.id}`}
+                onClick={(e) => handleClick(e, item.id)}
                 className={`block rounded-lg px-2 py-1 transition ${
                   isActive
                     ? "bg-blue-500/10 text-blue-300"

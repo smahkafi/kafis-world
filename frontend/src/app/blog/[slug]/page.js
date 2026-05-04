@@ -30,6 +30,29 @@ function formatDate(dateString) {
   });
 }
 
+function calculateReadingTime(blog) {
+  if (!blog) return 1;
+
+  let text = "";
+
+  if (blog.excerpt) text += `${blog.excerpt} `;
+
+  if (blog.sections?.length) {
+    blog.sections.forEach((section) => {
+      if (section.title) text += `${section.title} `;
+      if (section.paragraph) text += `${section.paragraph} `;
+      if (section.listItems?.length) {
+        text += `${section.listItems.join(" ")} `;
+      }
+    });
+  }
+
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const minutes = Math.ceil(words / 200);
+
+  return minutes || 1;
+}
+
 function getImageUrl(image) {
   if (!image || image.trim() === "") {
     return `${FRONTEND_URL}/default-og.png`; // fallback image
@@ -67,7 +90,11 @@ async function getRelatedBlogs(currentSlug, currentCategory) {
 
     return blogs
       .filter((item) => item.slug !== currentSlug)
-      .filter((item) => item.category === currentCategory)
+      .filter(
+        (item) =>
+          item.category?.toLowerCase().trim() ===
+          currentCategory?.toLowerCase().trim()
+      )
       .slice(0, 4);
   } catch (error) {
     return [];
@@ -151,6 +178,7 @@ export default async function BlogDetails({ params }) {
 
   const imageUrl = getImageUrl(blog.image);
   const publishDate = formatDate(blog.publishDate || blog.createdAt);
+  const readingTime = calculateReadingTime(blog);
   const relatedBlogs = await getRelatedBlogs(blog.slug, blog.category);
 
   const tableOfContentsItems = [
@@ -195,6 +223,7 @@ export default async function BlogDetails({ params }) {
 
             <div className="mt-7 flex flex-wrap gap-6 text-sm text-slate-400">
               {publishDate && <span>{publishDate}</span>}
+              <span>{readingTime} min read</span>
               <span>By Kafi&apos;s World</span>
             </div>
 
