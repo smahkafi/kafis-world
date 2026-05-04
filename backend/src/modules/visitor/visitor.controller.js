@@ -3,15 +3,31 @@ const {
   getPageViewAnalytics,
 } = require("./visitor.service");
 
+const getClientIpAddress = (req) => {
+  const forwardedFor = req.headers["x-forwarded-for"];
+
+  if (forwardedFor) {
+    return forwardedFor.split(",")[0].trim();
+  }
+
+  return (
+    req.ip ||
+    req.connection?.remoteAddress ||
+    req.socket?.remoteAddress ||
+    "unknown"
+  );
+};
+
 const trackPageViewController = async (req, res) => {
   try {
     const pageView = await trackPageView({
       path: req.body.path,
+      ipAddress: getClientIpAddress(req),
     });
 
-    res.status(201).json({
+    res.status(pageView.counted ? 201 : 200).json({
       success: true,
-      message: "Page view tracked successfully",
+      message: pageView.reason,
       data: pageView,
     });
   } catch (error) {

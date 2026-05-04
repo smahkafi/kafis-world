@@ -22,6 +22,15 @@ export default function PageViewTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
+    if (!pathname) return;
+
+    const sessionKey = `pv_${pathname}`;
+
+    // Prevent duplicate within same session
+    if (sessionStorage.getItem(sessionKey)) {
+      return;
+    }
+
     const trackPageView = async () => {
       try {
         await fetch(`${API_BASE_URL}/visitors/track`, {
@@ -30,9 +39,12 @@ export default function PageViewTracker() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            path: pathname || "/",
+            path: pathname,
           }),
         });
+
+        // mark as tracked in this session
+        sessionStorage.setItem(sessionKey, "1");
       } catch {
         // silent fail
       }

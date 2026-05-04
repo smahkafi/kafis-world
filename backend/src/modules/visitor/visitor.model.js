@@ -6,6 +6,14 @@ const visitorSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: "/",
+      index: true,
+    },
+
+    ipAddress: {
+      type: String,
+      trim: true,
+      default: "unknown",
+      index: true,
     },
 
     visitedAt: {
