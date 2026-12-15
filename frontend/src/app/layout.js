@@ -37,12 +37,6 @@ export const metadata = {
     canonical: SITE_URL,
   },
 
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
-  },
-
   openGraph: {
     title: "Kafi's World | Portfolio",
     description:
