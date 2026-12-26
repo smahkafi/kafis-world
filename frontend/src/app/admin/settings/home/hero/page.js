@@ -153,34 +153,51 @@ export default function HeroSettingsPage() {
     setShowConfirmModal(false);
     setLoading(true);
 
-    const token = localStorage.getItem("token");
+    try {
+      const token = localStorage.getItem("token");
 
-    const finalForm = {
-      ...form,
-      hero_image_url: form.hero_image_url,
-    };
+      if (!token) {
+        throw new Error("Session expired. Please login again.");
+      }
 
-    for (const key in finalForm) {
-      await fetch(`${API_BASE}/settings`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          key,
-          value: finalForm[key],
-          description: `Hero ${key.replaceAll("_", " ")}`,
-        }),
-      });
+      const finalForm = {
+        ...form,
+        hero_image_url: form.hero_image_url,
+      };
+
+      for (const key in finalForm) {
+        const response = await fetch(`${API_BASE}/settings`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            key,
+            value: finalForm[key],
+            description: `Hero ${key.replaceAll("_", " ")}`,
+          }),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.message || `Failed to save ${key}.`
+          );
+        }
+      }
+
+      setForm(finalForm);
+      setSavedImagePath(finalForm.hero_image_url);
+      setSelectedFile(null);
+      setPreview(getPreviewUrl(finalForm.hero_image_url));
+      setShowSuccessModal(true);
+    } catch (error) {
+      alert(error.message || "Failed to save Hero Settings.");
+    } finally {
+      setLoading(false);
     }
-
-    setForm(finalForm);
-    setSavedImagePath(finalForm.hero_image_url);
-    setSelectedFile(null);
-    setPreview(getPreviewUrl(finalForm.hero_image_url));
-    setLoading(false);
-    setShowSuccessModal(true);
   };
 
   return (
