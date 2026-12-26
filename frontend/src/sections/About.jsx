@@ -20,6 +20,35 @@ function getBackendBaseUrl() {
 
 const BACKEND_BASE_URL = getBackendBaseUrl();
 
+function renderHighlightedText(text, highlights, colorClass) {
+  const phrases = highlights
+    .filter((item) => typeof item === "string" && item.trim())
+    .sort((a, b) => b.length - a.length);
+
+  if (!phrases.length) return text;
+
+  const escaped = phrases.map((phrase) =>
+    phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  );
+
+  const regex = new RegExp(`(${escaped.join("|")})`, "gi");
+
+  return text.split(regex).map((part, index) => {
+    const matched = phrases.some(
+      (phrase) => phrase.toLowerCase() === part.toLowerCase()
+    );
+
+    return matched ? (
+      <span key={index} className={`font-semibold ${colorClass}`}>
+        {part}
+      </span>
+    ) : (
+      part
+    );
+  });
+}
+
+
 function getCVDownloadUrl(fileUrl) {
   if (!fileUrl) return "#";
 
@@ -145,13 +174,27 @@ export default function About() {
 
             <div className="mt-8 rounded-3xl border border-cyan-400/20 bg-white/[0.06] p-7 shadow-2xl shadow-cyan-950/20 backdrop-blur">
               <p className="text-lg leading-9 text-slate-200 whitespace-pre-line">
-                {settings.about_description_1 ||
-                  `আমি একজন ${settings.about_highlight_1 || "Technical Support Engineer"}, যার ${settings.about_highlight_2 || "২+ বছরের SaaS experience"} আছে। আমি real user problem solve করি, system analyze করি, এবং product improve করার জন্য dev team এর সাথে কাজ করি।`}
+                {renderHighlightedText(
+                  settings.about_description_1 ||
+                    `আমি একজন ${settings.about_highlight_1 || "Technical Support Engineer"}, যার ${settings.about_highlight_2 || "২+ বছরের SaaS experience"} আছে। আমি real user problem solve করি, system analyze করি, এবং product improve করার জন্য dev team এর সাথে কাজ করি।`,
+                  [
+                    settings.about_highlight_1 || "Technical Support Engineer",
+                    settings.about_highlight_2 || "২+ বছরের SaaS experience",
+                  ],
+                  "text-white"
+                )}
               </p>
 
               <p className="mt-5 text-lg leading-9 text-slate-200 whitespace-pre-line">
-                {settings.about_description_2 ||
-                  `এখন আমি ${settings.about_highlight_3 || "Business Analysis, Product Thinking"} এবং ${settings.about_highlight_4 || "System Design"} এর দিকে focus করছি — যাতে শুধু problem solve না, বরং product better করা যায়।`}
+                {renderHighlightedText(
+                  settings.about_description_2 ||
+                    `এখন আমি ${settings.about_highlight_3 || "Business Analysis, Product Thinking"} এবং ${settings.about_highlight_4 || "System Design"} এর দিকে focus করছি — যাতে শুধু problem solve না, বরং product better করা যায়।`,
+                  [
+                    settings.about_highlight_3 || "Business Analysis, Product Thinking",
+                    settings.about_highlight_4 || "System Design",
+                  ],
+                  "text-cyan-300"
+                )}
               </p>
             </div>
           </div>
