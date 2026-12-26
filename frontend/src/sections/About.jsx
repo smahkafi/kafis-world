@@ -144,31 +144,14 @@ export default function About() {
             </h2>
 
             <div className="mt-8 rounded-3xl border border-cyan-400/20 bg-white/[0.06] p-7 shadow-2xl shadow-cyan-950/20 backdrop-blur">
-              <p className="text-lg leading-9 text-slate-200">
-                আমি একজন{" "}
-                <span className="font-semibold text-white">
-                  {settings.about_highlight_1 || "Technical Support Engineer"}
-                </span>
-                , যার{" "}
-                <span className="font-semibold text-white">
-                  {settings.about_highlight_2 || "২+ বছরের SaaS experience"}
-                </span>{" "}
-                আছে। আমি real user problem solve করি, system analyze করি, এবং
-                product improve করার জন্য dev team এর সাথে কাজ করি।
+              <p className="text-lg leading-9 text-slate-200 whitespace-pre-line">
+                {settings.about_description_1 ||
+                  `আমি একজন ${settings.about_highlight_1 || "Technical Support Engineer"}, যার ${settings.about_highlight_2 || "২+ বছরের SaaS experience"} আছে। আমি real user problem solve করি, system analyze করি, এবং product improve করার জন্য dev team এর সাথে কাজ করি।`}
               </p>
 
-              <p className="mt-5 text-lg leading-9 text-slate-200">
-                এখন আমি{" "}
-                <span className="font-semibold text-cyan-300">
-                  {settings.about_highlight_3 ||
-                    "Business Analysis, Product Thinking"}
-                </span>{" "}
-                এবং{" "}
-                <span className="font-semibold text-cyan-300">
-                  {settings.about_highlight_4 || "System Design"}
-                </span>{" "}
-                এর দিকে focus করছি — যাতে শুধু problem solve না, বরং product
-                better করা যায়।
+              <p className="mt-5 text-lg leading-9 text-slate-200 whitespace-pre-line">
+                {settings.about_description_2 ||
+                  `এখন আমি ${settings.about_highlight_3 || "Business Analysis, Product Thinking"} এবং ${settings.about_highlight_4 || "System Design"} এর দিকে focus করছি — যাতে শুধু problem solve না, বরং product better করা যায়।`}
               </p>
             </div>
           </div>
