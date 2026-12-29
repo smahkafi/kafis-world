@@ -11,19 +11,21 @@ export default function AdminLayout({ children }) {
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   const menu = [
-    { name: "Dashboard", path: "/admin" },
-    { name: "Projects", path: "/admin/projects" },
-    { name: "Experience", path: "/admin/experience" },
-    { name: "Case Studies", path: "/admin/case-studies" },
-    { name: "Blogs", path: "/admin/blogs" },
-    { name: "CV Management", path: "/admin/cv" },
-    { name: "Users", path: "/admin/users" },
-    { name: "Leads", path: "/admin/leads" },
-    { name: "Hero Settings", path: "/admin/settings/home/hero" },
-    { name: "About Settings", path: "/admin/settings/home/about" },
-    { name: "Contact Settings", path: "/admin/settings/home/contact" },
-    { name: "Settings", path: "/admin/settings" },
-  ];
+  { name: "Dashboard", path: "/admin" },
+  { name: "Projects", path: "/admin/projects" },
+  { name: "Experience", path: "/admin/experience" },
+  { name: "Education", path: "/admin/education" },
+  { name: "Certifications", path: "/admin/certifications" },
+  { name: "Case Studies", path: "/admin/case-studies" },
+  { name: "Blogs", path: "/admin/blogs" },
+  { name: "CV Management", path: "/admin/cv" },
+  { name: "Users", path: "/admin/users" },
+  { name: "Leads", path: "/admin/leads" },
+  { name: "Hero Settings", path: "/admin/settings/home/hero" },
+  { name: "About Settings", path: "/admin/settings/home/about" },
+  { name: "Contact Settings", path: "/admin/settings/home/contact" },
+  { name: "Settings", path: "/admin/settings" },
+];
 
   useEffect(() => {
     const token = localStorage.getItem("token");
