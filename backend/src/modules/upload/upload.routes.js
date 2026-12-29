@@ -8,9 +8,12 @@ const {
   uploadFaviconImage,
   uploadOgImage,
   deleteHeroImage,
+  uploadExperienceLogo,
 } = require("./upload.controller");
 
 const router = express.Router();
+
+const { protect, authorizeRoles } = require("../../middlewares/auth.middleware");
 
 /* File Filter */
 const fileFilter = (req, file, cb) => {
@@ -63,6 +66,7 @@ const uploadOg = multer({
 
 /* Routes */
 router.post("/project-image", uploadProject.single("image"), uploadProjectImage);
+router.post("/experience-logo", protect, authorizeRoles("ADMIN", "SUPER_ADMIN"), uploadLogo.single("image"), uploadExperienceLogo);
 router.post("/logo-image", uploadLogo.single("image"), uploadLogoImage);
 router.post("/hero-image", uploadHero.single("image"), uploadHeroImage);
 router.post("/favicon-image", uploadFavicon.single("image"), uploadFaviconImage);

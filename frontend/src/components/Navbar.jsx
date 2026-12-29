@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -9,10 +10,11 @@ const API_BASE =
 const defaultSections = [
   { key: "hero", isVisible: true, order: 1 },
   { key: "about", isVisible: true, order: 2 },
-  { key: "projects", isVisible: true, order: 3 },
-  { key: "caseStudies", isVisible: true, order: 4 },
-  { key: "blogs", isVisible: true, order: 5 },
-  { key: "contact", isVisible: true, order: 6 },
+  { key: "experience", isVisible: true, order: 3 },
+  { key: "projects", isVisible: true, order: 4 },
+  { key: "caseStudies", isVisible: true, order: 5 },
+  { key: "blogs", isVisible: true, order: 6 },
+  { key: "contact", isVisible: true, order: 7 },
 ];
 
 function getMergedSections(savedSections) {
@@ -22,9 +24,25 @@ function getMergedSections(savedSections) {
 
   const merged = [...savedSections];
 
-  const hasBlogs = merged.some((section) => section.key === "blogs");
+  if (!merged.some((section) => section.key === "experience")) {
+    const aboutIndex = merged.findIndex(
+      (section) => section.key === "about"
+    );
 
-  if (!hasBlogs) {
+    const experienceSection = {
+      key: "experience",
+      isVisible: true,
+      order: 3,
+    };
+
+    if (aboutIndex !== -1) {
+      merged.splice(aboutIndex + 1, 0, experienceSection);
+    } else {
+      merged.push(experienceSection);
+    }
+  }
+
+  if (!merged.some((section) => section.key === "blogs")) {
     const caseStudyIndex = merged.findIndex(
       (section) => section.key === "caseStudies"
     );
@@ -32,7 +50,7 @@ function getMergedSections(savedSections) {
     const blogSection = {
       key: "blogs",
       isVisible: true,
-      order: 5,
+      order: 6,
     };
 
     if (caseStudyIndex !== -1) {
@@ -52,6 +70,7 @@ function getMenuLabel(key) {
   const labels = {
     hero: "Hero",
     about: "About",
+    experience: "Experience",
     projects: "Projects",
     caseStudies: "Case Studies",
     blogs: "Blogs",

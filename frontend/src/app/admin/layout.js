@@ -13,6 +13,7 @@ export default function AdminLayout({ children }) {
   const menu = [
     { name: "Dashboard", path: "/admin" },
     { name: "Projects", path: "/admin/projects" },
+    { name: "Experience", path: "/admin/experience" },
     { name: "Case Studies", path: "/admin/case-studies" },
     { name: "Blogs", path: "/admin/blogs" },
     { name: "CV Management", path: "/admin/cv" },

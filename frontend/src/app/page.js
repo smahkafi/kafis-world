@@ -1,5 +1,6 @@
 import Hero from "../sections/Hero";
 import About from "../sections/About";
+import Experience from "../sections/Experience";
 import Projects from "../sections/Projects";
 import FeaturedCaseStudies from "../sections/FeaturedCaseStudies";
 import FeaturedBlogs from "../sections/FeaturedBlogs";
@@ -9,6 +10,7 @@ import { getPublicSettings } from "../services/settingsService";
 const defaultSections = [
   { key: "hero", isVisible: true, order: 1 },
   { key: "about", isVisible: true, order: 2 },
+  { key: "experience", isVisible: true, order: 3 },
   { key: "projects", isVisible: true, order: 3 },
   { key: "caseStudies", isVisible: true, order: 4 },
   { key: "blogs", isVisible: true, order: 5 },
@@ -21,6 +23,28 @@ function getMergedSections(savedSections) {
   }
 
   let merged = [...savedSections];
+
+  const hasExperience = merged.some(
+    (section) => section.key === "experience"
+  );
+
+  if (!hasExperience) {
+    const aboutIndex = merged.findIndex(
+      (section) => section.key === "about"
+    );
+
+    const experienceSection = {
+      key: "experience",
+      isVisible: true,
+      order: 3,
+    };
+
+    if (aboutIndex !== -1) {
+      merged.splice(aboutIndex + 1, 0, experienceSection);
+    } else {
+      merged.push(experienceSection);
+    }
+  }
 
   const hasBlogs = merged.some((section) => section.key === "blogs");
 
@@ -102,6 +126,8 @@ export default async function HomePage() {
             return <Hero key="hero" />;
           case "about":
             return <About key="about" />;
+          case "experience":
+            return <Experience key="experience" />;
           case "projects":
             return <Projects key="projects" />;
           case "caseStudies":
