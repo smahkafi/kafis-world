@@ -1,407 +1,32 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
-import { getPublicSettings, saveSetting } from "@/services/settingsService";
-import {
-  getContacts,
-  createContact,
-  deleteContact,
-  updateContact,
-  updateContactOrder,
-} from "@/services/contactService";
-
-const CONTACT_TYPES = [
-  "email",
-  "whatsapp",
-  "linkedin",
-  "github",
-  "facebook",
-  "instagram",
-  "youtube",
-  "twitter",
-  "telegram",
-  "messenger",
-  "dribbble",
-  "behance",
-  "website",
-  "portfolio",
-  "phone",
-];
-
-function normalizeText(value) {
-  return String(value || "").trim();
-}
-
-function normalizePhone(value) {
-  const digitsOnly = String(value || "").replace(/\D/g, "");
-
-  if (digitsOnly.startsWith("880")) return digitsOnly;
-  if (digitsOnly.startsWith("0")) return `88${digitsOnly}`;
-
-  return digitsOnly;
-}
-
-function generateContactUrl(type, value, manualUrl) {
-  const cleanType = normalizeText(type).toLowerCase();
-  const cleanValue = normalizeText(value);
-  const cleanManualUrl = normalizeText(manualUrl);
-
-  if (cleanManualUrl) return cleanManualUrl;
-  if (!cleanValue) return "";
-
-  if (cleanType === "email" || cleanType === "mail") {
-    return `mailto:${cleanValue}`;
-  }
-
-  if (cleanType === "whatsapp") {
-    const phone = normalizePhone(cleanValue);
-    return phone ? `https://wa.me/${phone}` : "";
-  }
-
-  if (cleanType === "phone") return `tel:${cleanValue}`;
-
-  if (cleanType === "github") {
-    return cleanValue.startsWith("http")
-      ? cleanValue
-      : `https://github.com/${cleanValue.replace(/^@/, "")}`;
-  }
-
-  if (cleanType === "linkedin") {
-    return cleanValue.startsWith("http")
-      ? cleanValue
-      : `https://www.linkedin.com/in/${cleanValue.replace(/^@/, "")}`;
-  }
-
-  if (cleanType === "facebook") {
-    return cleanValue.startsWith("http")
-      ? cleanValue
-      : `https://www.facebook.com/${cleanValue.replace(/^@/, "")}`;
-  }
-
-  if (cleanType === "instagram") {
-    return cleanValue.startsWith("http")
-      ? cleanValue
-      : `https://www.instagram.com/${cleanValue.replace(/^@/, "")}`;
-  }
-
-  if (cleanType === "youtube") {
-    return cleanValue.startsWith("http")
-      ? cleanValue
-      : `https://www.youtube.com/@${cleanValue.replace(/^@/, "")}`;
-  }
-
-  if (cleanType === "twitter" || cleanType === "x") {
-    return cleanValue.startsWith("http")
-      ? cleanValue
-      : `https://x.com/${cleanValue.replace(/^@/, "")}`;
-  }
-
-  if (cleanType === "telegram") {
-    return cleanValue.startsWith("http")
-      ? cleanValue
-      : `https://t.me/${cleanValue.replace(/^@/, "")}`;
-  }
-
-  if (cleanType === "dribbble") {
-    return cleanValue.startsWith("http")
-      ? cleanValue
-      : `https://dribbble.com/${cleanValue.replace(/^@/, "")}`;
-  }
-
-  if (cleanType === "behance") {
-    return cleanValue.startsWith("http")
-      ? cleanValue
-      : `https://www.behance.net/${cleanValue.replace(/^@/, "")}`;
-  }
-
-  if (cleanType === "website" || cleanType === "portfolio") {
-    return cleanValue.startsWith("http") ? cleanValue : `https://${cleanValue}`;
-  }
-
-  return cleanValue.startsWith("http") ? cleanValue : "";
-}
+import useContactSettings from "./hooks/useContactSettings";
+import { CONTACT_TYPES } from "./utils/contactHelpers";
 
 export default function ContactSettingsPage() {
-  const [form, setForm] = useState({
-    header: {
-      label: "",
-      heading: "",
-      description: "",
-    },
-  });
-
-  const [contacts, setContacts] = useState([]);
-
-  const [newContact, setNewContact] = useState({
-    type: "email",
-    label: "",
-    value: "",
-    url: "",
-    description: "",
-  });
-
-  const [editContact, setEditContact] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [isUpdatingAction, setIsUpdatingAction] = useState(false);
-
-  const [modal, setModal] = useState({
-    type: "",
-    title: "",
-    message: "",
-    action: null,
-  });
-
-  const sortContacts = (items) => {
-    return [...items].sort((a, b) => Number(a.order) - Number(b.order));
-  };
-
-  useEffect(() => {
-    loadSettings();
-    loadContacts();
-  }, []);
-
-  const loadSettings = async () => {
-    const res = await getPublicSettings();
-
-    if (res.success && res.data.home_contact_section) {
-      setForm(res.data.home_contact_section);
-    }
-  };
-
-  const loadContacts = async () => {
-    const res = await getContacts();
-
-    if (res.success) {
-      setContacts(sortContacts(res.data || []));
-    }
-  };
-
-  const closeModal = () => {
-    setModal({
-      type: "",
-      title: "",
-      message: "",
-      action: null,
-    });
-  };
-
-  const showSuccess = (message) => {
-    setModal({
-      type: "success",
-      title: "Success 🎉",
-      message,
-      action: null,
-    });
-  };
-
-  const showError = (message) => {
-    setModal({
-      type: "error",
-      title: "Action Failed",
-      message,
-      action: null,
-    });
-  };
-
-  const showConfirm = ({ title, message, action }) => {
-    setModal({
-      type: "confirm",
-      title,
-      message,
-      action,
-    });
-  };
-
-  const handleHeaderChange = (e) => {
-    setForm({
-      ...form,
-      header: {
-        ...form.header,
-        [e.target.name]: e.target.value,
-      },
-    });
-  };
-
-  const handleSaveHeader = async () => {
-    setLoading(true);
-
-    const res = await saveSetting({
-      key: "home_contact_section",
-      value: form,
-      description: "Home Contact Section Settings",
-    });
-
-    setLoading(false);
-    closeModal();
-
-    if (res.success) {
-      showSuccess("Contact settings saved successfully.");
-    } else {
-      showError(res.message || "Contact settings save failed.");
-    }
-  };
-
-  const handleAddContact = async () => {
-    if (!newContact.type || !newContact.label || !newContact.value) {
-      showError("Type, label, and value are required.");
-      return;
-    }
-
-    const payload = {
-      ...newContact,
-      url: generateContactUrl(
-        newContact.type,
-        newContact.value,
-        newContact.url
-      ),
-      isVisible: true,
-      isFeatured: false,
-      order: contacts.length + 1,
-    };
-
-    const res = await createContact(payload);
-
-    closeModal();
-
-    if (res.success) {
-      setNewContact({
-        type: "email",
-        label: "",
-        value: "",
-        url: "",
-        description: "",
-      });
-
-      await loadContacts();
-      showSuccess("Contact item added successfully.");
-    } else {
-      showError(res.message || "Failed to add contact item.");
-    }
-  };
-
-  const handleOpenEdit = (item) => {
-    setEditContact({
-      _id: item._id,
-      type: item.type || "email",
-      label: item.label || "",
-      value: item.value || "",
-      url: item.url || "",
-      description: item.description || "",
-      isVisible: item.isVisible,
-      isFeatured: item.isFeatured,
-      order: item.order,
-    });
-  };
-
-  const handleUpdateContact = async () => {
-    if (!editContact?.type || !editContact?.label || !editContact?.value) {
-      showError("Type, label, and value are required.");
-      return;
-    }
-
-    const res = await updateContact(editContact._id, {
-      type: editContact.type,
-      label: editContact.label,
-      value: editContact.value,
-      url: generateContactUrl(
-        editContact.type,
-        editContact.value,
-        editContact.url
-      ),
-      description: editContact.description,
-      isVisible: editContact.isVisible,
-      isFeatured: editContact.isFeatured,
-      order: editContact.order,
-    });
-
-    closeModal();
-
-    if (res.success) {
-      setEditContact(null);
-      await loadContacts();
-      showSuccess("Contact item updated successfully.");
-    } else {
-      showError(res.message || "Failed to update contact item.");
-    }
-  };
-
-  const handleDeleteContact = async (id) => {
-    const res = await deleteContact(id);
-
-    closeModal();
-
-    if (res.success) {
-      await loadContacts();
-      showSuccess("Contact item deleted successfully.");
-    } else {
-      showError(res.message || "Failed to delete contact item.");
-    }
-  };
-
-  const handleToggleVisibility = async (item) => {
-    if (isUpdatingAction) return;
-
-    setIsUpdatingAction(true);
-
-    const res = await updateContact(item._id, {
-      isVisible: !item.isVisible,
-    });
-
-    if (res.success) {
-      await loadContacts();
-    } else {
-      showError(res.message || "Failed to update visibility.");
-    }
-
-    setIsUpdatingAction(false);
-  };
-
-  const handleToggleFeatured = async (item) => {
-    if (isUpdatingAction) return;
-
-    const featuredCount = contacts.filter((contact) => contact.isFeatured).length;
-
-    if (!item.isFeatured && featuredCount >= 4) {
-      showError("Homepage can show maximum 4 featured contact items.");
-      return;
-    }
-
-    setIsUpdatingAction(true);
-
-    const res = await updateContact(item._id, {
-      isFeatured: !item.isFeatured,
-    });
-
-    if (res.success) {
-      await loadContacts();
-    } else {
-      showError(res.message || "Failed to update featured status.");
-    }
-
-    setIsUpdatingAction(false);
-  };
-
-  const handleOrderChange = async (item, value) => {
-    if (isUpdatingAction) return;
-
-    setIsUpdatingAction(true);
-
-    const total = contacts.length;
-    let newOrder = Number(value);
-
-    if (!newOrder || newOrder < 1) newOrder = 1;
-    if (newOrder > total) newOrder = total;
-
-    const res = await updateContactOrder(item._id, newOrder);
-
-    if (res.success) {
-      setContacts(sortContacts(res.data || []));
-    } else {
-      showError(res.message || "Contact order update failed.");
-    }
-
-    setIsUpdatingAction(false);
-  };
+  const {
+    form,
+    contacts,
+    newContact,
+    editContact,
+    loading,
+    isUpdatingAction,
+    modal,
+    setNewContact,
+    setEditContact,
+    closeModal,
+    showConfirm,
+    handleHeaderChange,
+    handleSaveHeader,
+    handleAddContact,
+    handleOpenEdit,
+    handleUpdateContact,
+    handleDeleteContact,
+    handleToggleVisibility,
+    handleToggleFeatured,
+    handleOrderChange,
+  } = useContactSettings();
 
   return (
     <div className="min-h-screen bg-slate-950 px-4 py-10 text-white">
@@ -412,7 +37,9 @@ export default function ContactSettingsPage() {
               <p className="text-sm uppercase tracking-[0.25em] text-blue-300">
                 Home Section
               </p>
-              <h1 className="mt-2 text-3xl font-bold">Contact Settings</h1>
+              <h1 className="mt-2 text-3xl font-bold">
+                Contact Settings
+              </h1>
             </div>
 
             <div className="space-y-5">
@@ -465,7 +92,9 @@ export default function ContactSettingsPage() {
               <p className="text-sm uppercase tracking-[0.25em] text-cyan-300">
                 Contact Item
               </p>
-              <h2 className="mt-2 text-3xl font-bold">Add Contact</h2>
+              <h2 className="mt-2 text-3xl font-bold">
+                Add Contact
+              </h2>
               <p className="mt-2 text-sm text-slate-400">
                 URL empty রাখলে type + value অনুযায়ী auto link generate হবে।
               </p>
@@ -475,7 +104,10 @@ export default function ContactSettingsPage() {
               <select
                 value={newContact.type}
                 onChange={(e) =>
-                  setNewContact({ ...newContact, type: e.target.value })
+                  setNewContact({
+                    ...newContact,
+                    type: e.target.value,
+                  })
                 }
                 className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 capitalize outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               >
@@ -490,7 +122,10 @@ export default function ContactSettingsPage() {
                 placeholder="Label"
                 value={newContact.label}
                 onChange={(e) =>
-                  setNewContact({ ...newContact, label: e.target.value })
+                  setNewContact({
+                    ...newContact,
+                    label: e.target.value,
+                  })
                 }
                 className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               />
@@ -499,7 +134,10 @@ export default function ContactSettingsPage() {
                 placeholder="Value"
                 value={newContact.value}
                 onChange={(e) =>
-                  setNewContact({ ...newContact, value: e.target.value })
+                  setNewContact({
+                    ...newContact,
+                    value: e.target.value,
+                  })
                 }
                 className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               />
@@ -508,7 +146,10 @@ export default function ContactSettingsPage() {
                 placeholder="URL (optional)"
                 value={newContact.url}
                 onChange={(e) =>
-                  setNewContact({ ...newContact, url: e.target.value })
+                  setNewContact({
+                    ...newContact,
+                    url: e.target.value,
+                  })
                 }
                 className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               />
@@ -530,7 +171,8 @@ export default function ContactSettingsPage() {
                 onClick={() =>
                   showConfirm({
                     title: "Confirm Add",
-                    message: "Are you sure you want to add this contact item?",
+                    message:
+                      "Are you sure you want to add this contact item?",
                     action: handleAddContact,
                   })
                 }
@@ -574,7 +216,9 @@ export default function ContactSettingsPage() {
                   <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
                     <select
                       value={item.order}
-                      onChange={(e) => handleOrderChange(item, e.target.value)}
+                      onChange={(e) =>
+                        handleOrderChange(item, e.target.value)
+                      }
                       disabled={isUpdatingAction}
                       className="h-10 min-w-0 rounded-lg border border-white/10 bg-slate-700 px-3 text-sm text-white outline-none sm:w-20"
                     >
@@ -647,6 +291,7 @@ export default function ContactSettingsPage() {
             ))}
           </div>
         </div>
+
       </div>
 
       {editContact && (
@@ -656,14 +301,19 @@ export default function ContactSettingsPage() {
               <p className="text-sm uppercase tracking-[0.25em] text-violet-300">
                 Edit Contact
               </p>
-              <h2 className="mt-2 text-3xl font-bold">Update Contact Item</h2>
+              <h2 className="mt-2 text-3xl font-bold">
+                Update Contact Item
+              </h2>
             </div>
 
             <div className="space-y-5">
               <select
                 value={editContact.type}
                 onChange={(e) =>
-                  setEditContact({ ...editContact, type: e.target.value })
+                  setEditContact({
+                    ...editContact,
+                    type: e.target.value,
+                  })
                 }
                 className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 capitalize outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               >
@@ -678,7 +328,10 @@ export default function ContactSettingsPage() {
                 placeholder="Label"
                 value={editContact.label}
                 onChange={(e) =>
-                  setEditContact({ ...editContact, label: e.target.value })
+                  setEditContact({
+                    ...editContact,
+                    label: e.target.value,
+                  })
                 }
                 className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               />
@@ -687,7 +340,10 @@ export default function ContactSettingsPage() {
                 placeholder="Value"
                 value={editContact.value}
                 onChange={(e) =>
-                  setEditContact({ ...editContact, value: e.target.value })
+                  setEditContact({
+                    ...editContact,
+                    value: e.target.value,
+                  })
                 }
                 className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               />
@@ -696,7 +352,10 @@ export default function ContactSettingsPage() {
                 placeholder="URL (optional)"
                 value={editContact.url}
                 onChange={(e) =>
-                  setEditContact({ ...editContact, url: e.target.value })
+                  setEditContact({
+                    ...editContact,
+                    url: e.target.value,
+                  })
                 }
                 className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               />
@@ -749,8 +408,8 @@ export default function ContactSettingsPage() {
                 modal.type === "success"
                   ? "text-green-400"
                   : modal.type === "error"
-                  ? "text-red-400"
-                  : "text-white"
+                    ? "text-red-400"
+                    : "text-white"
               }`}
             >
               {modal.title}
