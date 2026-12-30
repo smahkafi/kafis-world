@@ -1,8 +1,10 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getAllBlogs, updateBlog } from "@/services/blogService";
+import BlogSectionsEditor from "../../components/BlogSectionsEditor";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
@@ -59,67 +61,80 @@ export default function EditBlogPage() {
     return image;
   };
 
-  const loadBlog = async () => {
-    setIsLoading(true);
-    setErrorMessage("");
-
-    const res = await getAllBlogs();
-
-    if (!res.success) {
-      setErrorMessage(res.message || "Blog load failed.");
-      setIsLoading(false);
-      return;
-    }
-
-    const foundBlog = res.data.find((item) => item._id === blogId);
-
-    if (!foundBlog) {
-      setErrorMessage("Blog not found.");
-      setIsLoading(false);
-      return;
-    }
-
-    const blogCategories = [...DEFAULT_CATEGORIES];
-
-    if (
-      foundBlog.category &&
-      !blogCategories.some(
-        (item) => item.toLowerCase() === foundBlog.category.toLowerCase()
-      )
-    ) {
-      blogCategories.push(foundBlog.category);
-    }
-
-    setCategories(blogCategories);
-
-    setFormData({
-      title: foundBlog.title || "",
-      category: foundBlog.category || "Web Development",
-      image: foundBlog.image || "",
-      excerpt: foundBlog.excerpt || "",
-      sections:
-        foundBlog.sections && foundBlog.sections.length > 0
-          ? foundBlog.sections.map((section) => ({
-              title: section.title || "",
-              paragraph: section.paragraph || "",
-              listItems:
-                section.listItems && section.listItems.length > 0
-                  ? section.listItems
-                  : [""],
-            }))
-          : [{ title: "", paragraph: "", listItems: [""] }],
-      featured: Boolean(foundBlog.featured),
-      isVisible: Boolean(foundBlog.isVisible),
-    });
-
-    setPreview(getImageUrl(foundBlog.image || ""));
-    setIsLoading(false);
-  };
-
+  // Load existing blog
   useEffect(() => {
-    if (blogId) {
-      loadBlog();
-    }
+    if (!blogId) return;
+
+    let isMounted = true;
+
+    const fetchBlog = async () => {
+      try {
+        const res = await getAllBlogs();
+
+        if (!isMounted) return;
+
+        if (!res.success) {
+          setErrorMessage(res.message || "Blog load failed.");
+          setIsLoading(false);
+          return;
+        }
+
+        const foundBlog = res.data.find((item) => item._id === blogId);
+
+        if (!foundBlog) {
+          setErrorMessage("Blog not found.");
+          setIsLoading(false);
+          return;
+        }
+
+        const blogCategories = [...DEFAULT_CATEGORIES];
+
+        if (
+          foundBlog.category &&
+          !blogCategories.some(
+            (item) => item.toLowerCase() === foundBlog.category.toLowerCase()
+          )
+        ) {
+          blogCategories.push(foundBlog.category);
+        }
+
+        setCategories(blogCategories);
+
+        setFormData({
+          title: foundBlog.title || "",
+          category: foundBlog.category || "Web Development",
+          image: foundBlog.image || "",
+          excerpt: foundBlog.excerpt || "",
+          sections:
+            foundBlog.sections && foundBlog.sections.length > 0
+              ? foundBlog.sections.map((section) => ({
+                  title: section.title || "",
+                  paragraph: section.paragraph || "",
+                  listItems:
+                    section.listItems && section.listItems.length > 0
+                      ? section.listItems
+                      : [""],
+                }))
+              : [{ title: "", paragraph: "", listItems: [""] }],
+          featured: Boolean(foundBlog.featured),
+          isVisible: Boolean(foundBlog.isVisible),
+        });
+
+        setPreview(getImageUrl(foundBlog.image || ""));
+        setIsLoading(false);
+      } catch (error) {
+        if (!isMounted) return;
+
+        setErrorMessage(error.message || "Blog load failed.");
+        setIsLoading(false);
+      }
+    };
+
+    fetchBlog();
+
+    return () => {
+      isMounted = false;
+    };
   }, [blogId]);
 
   const handleInputChange = (e) => {
@@ -158,35 +173,29 @@ export default function EditBlogPage() {
   };
 
   const handleSectionChange = (index, field, value) => {
-    const updatedSections = [...formData.sections];
-
-    updatedSections[index] = {
-      ...updatedSections[index],
-      [field]: value,
-    };
-
     setFormData((prev) => ({
       ...prev,
-      sections: updatedSections,
+      sections: prev.sections.map((section, i) =>
+        i === index ? { ...section, [field]: value } : section
+      ),
     }));
 
     if (errorMessage) setErrorMessage("");
   };
 
   const handleListItemChange = (sectionIndex, itemIndex, value) => {
-    const updatedSections = [...formData.sections];
-    const updatedListItems = [...updatedSections[sectionIndex].listItems];
-
-    updatedListItems[itemIndex] = value;
-
-    updatedSections[sectionIndex] = {
-      ...updatedSections[sectionIndex],
-      listItems: updatedListItems,
-    };
-
     setFormData((prev) => ({
       ...prev,
-      sections: updatedSections,
+      sections: prev.sections.map((section, i) =>
+        i === sectionIndex
+          ? {
+              ...section,
+              listItems: section.listItems.map((item, j) =>
+                j === itemIndex ? value : item
+              ),
+            }
+          : section
+      ),
     }));
 
     if (errorMessage) setErrorMessage("");
@@ -203,47 +212,49 @@ export default function EditBlogPage() {
   };
 
   const removeSection = (index) => {
-    if (formData.sections.length === 1) return;
+    setFormData((prev) => {
+      if (prev.sections.length === 1) return prev;
 
-    setFormData((prev) => ({
-      ...prev,
-      sections: prev.sections.filter((_, i) => i !== index),
-    }));
+      return {
+        ...prev,
+        sections: prev.sections.filter((_, i) => i !== index),
+      };
+    });
   };
 
   const addListItem = (sectionIndex) => {
-    const updatedSections = [...formData.sections];
-
-    updatedSections[sectionIndex] = {
-      ...updatedSections[sectionIndex],
-      listItems: [...updatedSections[sectionIndex].listItems, ""],
-    };
-
     setFormData((prev) => ({
       ...prev,
-      sections: updatedSections,
+      sections: prev.sections.map((section, i) =>
+        i === sectionIndex
+          ? {
+              ...section,
+              listItems: [...section.listItems, ""],
+            }
+          : section
+      ),
     }));
   };
 
   const removeListItem = (sectionIndex, itemIndex) => {
-    const updatedSections = [...formData.sections];
-    const currentItems = updatedSections[sectionIndex].listItems;
-
-    if (currentItems.length === 1) return;
-
-    updatedSections[sectionIndex] = {
-      ...updatedSections[sectionIndex],
-      listItems: currentItems.filter((_, i) => i !== itemIndex),
-    };
-
     setFormData((prev) => ({
       ...prev,
-      sections: updatedSections,
+      sections: prev.sections.map((section, i) => {
+        if (i !== sectionIndex || section.listItems.length === 1) {
+          return section;
+        }
+
+        return {
+          ...section,
+          listItems: section.listItems.filter((_, j) => j !== itemIndex),
+        };
+      }),
     }));
   };
 
   const handleImageUpload = async (e) => {
     const file = e.target.files[0];
+
     if (!file) return;
 
     if (file.size > 500 * 1024) {
@@ -319,6 +330,7 @@ export default function EditBlogPage() {
 
   const closeConfirmModal = () => {
     if (isUpdating) return;
+
     setConfirmModal(false);
   };
 
@@ -342,17 +354,22 @@ export default function EditBlogPage() {
         ),
     };
 
-    const res = await updateBlog(blogId, payload);
+    try {
+      const res = await updateBlog(blogId, payload);
 
-    if (res.success) {
+      if (res.success) {
+        setConfirmModal(false);
+        setSuccessModal(true);
+      } else {
+        setErrorMessage(res.message || "Blog update failed.");
+        setConfirmModal(false);
+      }
+    } catch (error) {
+      setErrorMessage(error.message || "Blog update failed.");
       setConfirmModal(false);
-      setSuccessModal(true);
-    } else {
-      setErrorMessage(res.message || "Blog update failed.");
-      setConfirmModal(false);
+    } finally {
+      setIsUpdating(false);
     }
-
-    setIsUpdating(false);
   };
 
   const handleSuccessOk = () => {
@@ -400,6 +417,7 @@ export default function EditBlogPage() {
             <h2 className="text-lg font-semibold sm:text-xl">
               Blog Information
             </h2>
+
             <p className="mt-1 text-sm text-slate-400">
               Required fields are marked with *.
             </p>
@@ -527,6 +545,7 @@ export default function EditBlogPage() {
                     <p className="mb-2 text-sm text-slate-400">
                       Image Preview
                     </p>
+
                     <img
                       src={preview}
                       alt="Blog preview"
@@ -537,125 +556,15 @@ export default function EditBlogPage() {
               </div>
             </div>
 
-            <div className="md:col-span-2">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <label className="block text-sm font-medium text-slate-300">
-                  Blog Sections
-                </label>
-
-                <button
-                  type="button"
-                  onClick={addSection}
-                  className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-                >
-                  + Add Section
-                </button>
-              </div>
-
-              <div className="space-y-5">
-                {formData.sections.map((section, sectionIndex) => (
-                  <div
-                    key={sectionIndex}
-                    className="rounded-xl border border-white/10 bg-slate-950 p-4"
-                  >
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                      <h3 className="text-sm font-semibold text-white">
-                        Section {sectionIndex + 1}
-                      </h3>
-
-                      {formData.sections.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => removeSection(sectionIndex)}
-                          className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
-                        >
-                          Remove Section
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="space-y-4">
-                      <input
-                        type="text"
-                        placeholder="Section title"
-                        value={section.title}
-                        onChange={(e) =>
-                          handleSectionChange(
-                            sectionIndex,
-                            "title",
-                            e.target.value
-                          )
-                        }
-                        className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-white outline-none focus:border-blue-500"
-                      />
-
-                      <textarea
-                        placeholder="Section paragraph"
-                        value={section.paragraph}
-                        onChange={(e) =>
-                          handleSectionChange(
-                            sectionIndex,
-                            "paragraph",
-                            e.target.value
-                          )
-                        }
-                        rows={4}
-                        className="w-full resize-none rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-white outline-none focus:border-blue-500"
-                      />
-
-                      <div>
-                        <div className="mb-2 flex items-center justify-between">
-                          <p className="text-sm text-slate-300">List Items</p>
-
-                          <button
-                            type="button"
-                            onClick={() => addListItem(sectionIndex)}
-                            className="rounded-lg bg-slate-700 px-3 py-1.5 text-xs text-white hover:bg-slate-600"
-                          >
-                            + Add Item
-                          </button>
-                        </div>
-
-                        <div className="space-y-2">
-                          {section.listItems.map((item, itemIndex) => (
-                            <div
-                              key={itemIndex}
-                              className="grid gap-2 sm:grid-cols-[1fr_auto]"
-                            >
-                              <input
-                                type="text"
-                                placeholder={`List item ${itemIndex + 1}`}
-                                value={item}
-                                onChange={(e) =>
-                                  handleListItemChange(
-                                    sectionIndex,
-                                    itemIndex,
-                                    e.target.value
-                                  )
-                                }
-                                className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-white outline-none focus:border-blue-500"
-                              />
-
-                              {section.listItems.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    removeListItem(sectionIndex, itemIndex)
-                                  }
-                                  className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
-                                >
-                                  Remove
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <BlogSectionsEditor
+              sections={formData.sections}
+              onAddSection={addSection}
+              onRemoveSection={removeSection}
+              onSectionChange={handleSectionChange}
+              onAddListItem={addListItem}
+              onRemoveListItem={removeListItem}
+              onListItemChange={handleListItemChange}
+            />
           </div>
 
           <div className="mt-6 flex flex-col gap-4 rounded-xl border border-white/10 bg-slate-950 p-4 sm:flex-row sm:items-center sm:justify-between">
