@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 function LinkedInIcon() {
   return (
@@ -59,13 +60,26 @@ function LinkIcon() {
   );
 }
 
-export default function BlogShareButtons({ title = "" }) {
-  const [currentUrl, setCurrentUrl] = useState("");
-  const [copied, setCopied] = useState(false);
+function subscribeToUrl() {
+  return () => {};
+}
 
-  useEffect(() => {
-    setCurrentUrl(window.location.href);
-  }, []);
+function getCurrentUrl() {
+  return window.location.href;
+}
+
+function getServerUrl() {
+  return "";
+}
+
+export default function BlogShareButtons({ title = "" }) {
+  const currentUrl = useSyncExternalStore(
+    subscribeToUrl,
+    getCurrentUrl,
+    getServerUrl
+  );
+
+  const [copied, setCopied] = useState(false);
 
   const encodedUrl = encodeURIComponent(currentUrl);
   const encodedTitle = encodeURIComponent(title);
@@ -75,6 +89,8 @@ export default function BlogShareButtons({ title = "" }) {
   const twitterShareUrl = `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`;
 
   async function handleCopyLink() {
+    if (!currentUrl) return;
+
     try {
       await navigator.clipboard.writeText(currentUrl);
       setCopied(true);
@@ -82,7 +98,7 @@ export default function BlogShareButtons({ title = "" }) {
       setTimeout(() => {
         setCopied(false);
       }, 1800);
-    } catch (error) {
+    } catch {
       setCopied(false);
     }
   }
@@ -125,7 +141,11 @@ export default function BlogShareButtons({ title = "" }) {
         <XIcon />X
       </a>
 
-      <button type="button" onClick={handleCopyLink} className={buttonClass}>
+      <button
+        type="button"
+        onClick={handleCopyLink}
+        className={buttonClass}
+      >
         <LinkIcon />
         {copied ? "Copied!" : "Copy Link"}
       </button>

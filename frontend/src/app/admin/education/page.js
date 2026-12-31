@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -29,7 +29,7 @@ export default function AdminEducationPage() {
   const sortEducations = (items) =>
     [...items].sort((a, b) => Number(a.order) - Number(b.order));
 
-  const loadEducations = async () => {
+  const loadEducations = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage("");
 
@@ -46,7 +46,7 @@ export default function AdminEducationPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   const handleOrderChange = useEducationOrder({
     educations,
@@ -58,8 +58,22 @@ export default function AdminEducationPage() {
   });
 
   useEffect(() => {
-    loadEducations();
-  }, []);
+    let isActive = true;
+
+    const initializeEducations = async () => {
+      await Promise.resolve();
+
+      if (isActive) {
+        await loadEducations();
+      }
+    };
+
+    initializeEducations();
+
+    return () => {
+      isActive = false;
+    };
+  }, [loadEducations]);
 
   const handleToggleVisibility = async (education) => {
     if (isUpdatingAction) return;

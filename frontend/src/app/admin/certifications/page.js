@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -27,9 +27,11 @@ export default function AdminCertificationsPage() {
   const [errorMessage, setErrorMessage] = useState("");
 
   const sortCertifications = (items) =>
-    [...items].sort((a, b) => Number(a.order) - Number(b.order));
+    [...items].sort(
+      (a, b) => Number(a.order) - Number(b.order)
+    );
 
-  const loadCertifications = async () => {
+  const loadCertifications = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage("");
 
@@ -37,18 +39,22 @@ export default function AdminCertificationsPage() {
       const res = await getAllCertifications();
 
       if (res.success) {
-        setCertifications(sortCertifications(res.data || []));
+        setCertifications(
+          sortCertifications(res.data || [])
+        );
       } else {
         setErrorMessage(
           res.message || "Certification load failed."
         );
       }
     } catch (error) {
-      setErrorMessage("Could not load certification records.");
+      setErrorMessage(
+        "Could not load certification records."
+      );
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   const handleOrderChange = useCertificationOrder({
     certifications,
@@ -60,8 +66,22 @@ export default function AdminCertificationsPage() {
   });
 
   useEffect(() => {
-    loadCertifications();
-  }, []);
+    let isActive = true;
+
+    const initializeCertifications = async () => {
+      await Promise.resolve();
+
+      if (isActive) {
+        await loadCertifications();
+      }
+    };
+
+    initializeCertifications();
+
+    return () => {
+      isActive = false;
+    };
+  }, [loadCertifications]);
 
   const handleToggleVisibility = async (certification) => {
     if (isUpdatingAction) return;
@@ -82,7 +102,9 @@ export default function AdminCertificationsPage() {
         );
       }
     } catch (error) {
-      setErrorMessage("Visibility update failed. Please try again.");
+      setErrorMessage(
+        "Visibility update failed. Please try again."
+      );
     } finally {
       setIsUpdatingAction(false);
     }
@@ -90,7 +112,10 @@ export default function AdminCertificationsPage() {
 
   const openDeleteModal = (certification) => {
     setErrorMessage("");
-    setDeleteModal({ isOpen: true, certification });
+    setDeleteModal({
+      isOpen: true,
+      certification,
+    });
   };
 
   const closeDeleteModal = () => {
@@ -258,7 +283,8 @@ export default function AdminCertificationsPage() {
 
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
                       <span>
-                        {formatDate(certification.startDate) || "Not specified"}
+                        {formatDate(certification.startDate) ||
+                          "Not specified"}
                         {" — "}
                         {certification.status === "Ongoing"
                           ? "Present"

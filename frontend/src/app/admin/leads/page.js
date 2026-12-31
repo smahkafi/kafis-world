@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
@@ -14,7 +15,7 @@ export default function AdminLeadsPage() {
   const [leadToDelete, setLeadToDelete] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
 
-  const fetchLeads = async () => {
+  const fetchLeads = useCallback(async () => {
     try {
       setIsLoading(true);
       setErrorMessage("");
@@ -42,11 +43,25 @@ export default function AdminLeadsPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchLeads();
-  }, []);
+    let isActive = true;
+
+    const initializeLeads = async () => {
+      await Promise.resolve();
+
+      if (isActive) {
+        await fetchLeads();
+      }
+    };
+
+    initializeLeads();
+
+    return () => {
+      isActive = false;
+    };
+  }, [fetchLeads]);
 
   const handleDeleteLead = async () => {
     if (!leadToDelete?._id) return;
@@ -99,7 +114,9 @@ export default function AdminLeadsPage() {
         <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-400">
           Admin
         </p>
+
         <h1 className="mt-3 text-3xl font-bold">Leads Management</h1>
+
         <p className="mt-2 max-w-2xl text-sm text-slate-400">
           View and manage contact form submissions from your portfolio website.
         </p>
@@ -140,11 +157,17 @@ export default function AdminLeadsPage() {
                     <td className="px-4 py-4 font-medium text-white">
                       {lead.name || "-"}
                     </td>
+
                     <td className="px-4 py-4">{lead.email || "-"}</td>
+
                     <td className="max-w-[260px] truncate px-4 py-4">
                       {lead.message || "-"}
                     </td>
-                    <td className="px-4 py-4">{formatDate(lead.createdAt)}</td>
+
+                    <td className="px-4 py-4">
+                      {formatDate(lead.createdAt)}
+                    </td>
+
                     <td className="px-4 py-4">
                       <div className="flex gap-2">
                         <button
@@ -180,17 +203,23 @@ export default function AdminLeadsPage() {
             <div className="mt-5 space-y-4 text-sm">
               <div>
                 <p className="text-slate-500">Name</p>
-                <p className="mt-1 text-white">{selectedLead.name || "-"}</p>
+                <p className="mt-1 text-white">
+                  {selectedLead.name || "-"}
+                </p>
               </div>
 
               <div>
                 <p className="text-slate-500">Email</p>
-                <p className="mt-1 text-white">{selectedLead.email || "-"}</p>
+                <p className="mt-1 text-white">
+                  {selectedLead.email || "-"}
+                </p>
               </div>
 
               <div>
                 <p className="text-slate-500">Phone</p>
-                <p className="mt-1 text-white">{selectedLead.phone || "-"}</p>
+                <p className="mt-1 text-white">
+                  {selectedLead.phone || "-"}
+                </p>
               </div>
 
               <div>
@@ -225,6 +254,7 @@ export default function AdminLeadsPage() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4">
           <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
             <h2 className="text-xl font-bold text-white">Delete Lead?</h2>
+
             <p className="mt-3 text-sm text-slate-300">
               Are you sure you want to delete this lead? This action cannot be
               undone.
@@ -255,7 +285,10 @@ export default function AdminLeadsPage() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4">
           <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
             <h2 className="text-xl font-bold text-white">Success</h2>
-            <p className="mt-3 text-sm text-slate-300">{successMessage}</p>
+
+            <p className="mt-3 text-sm text-slate-300">
+              {successMessage}
+            </p>
 
             <div className="mt-6 flex justify-end">
               <button

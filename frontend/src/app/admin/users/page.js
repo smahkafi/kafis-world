@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   createUser,
   deleteUser,
@@ -45,7 +46,7 @@ export default function AdminUsersPage() {
   const [confirmModal, setConfirmModal] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
 
-  async function fetchUsers() {
+  const fetchUsers = useCallback(async () => {
     try {
       setIsLoading(true);
       setErrorMessage("");
@@ -69,11 +70,25 @@ export default function AdminUsersPage() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [search, roleFilter]);
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    let isActive = true;
+
+    const initializeUsers = async () => {
+      await Promise.resolve();
+
+      if (isActive) {
+        await fetchUsers();
+      }
+    };
+
+    initializeUsers();
+
+    return () => {
+      isActive = false;
+    };
+  }, [fetchUsers]);
 
   function handleInputChange(e) {
     const { name, value } = e.target;
@@ -258,6 +273,8 @@ export default function AdminUsersPage() {
   }
 
   function handleConfirmAction() {
+    if (!confirmModal) return;
+
     if (confirmModal.type === "create") {
       handleCreateUser();
     }

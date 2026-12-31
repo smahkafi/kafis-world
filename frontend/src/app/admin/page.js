@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 function getApiBaseUrl() {
   const rawBaseUrl =
@@ -61,10 +62,13 @@ export default function AdminDashboard() {
       return 1;
     }
 
-    return Math.max(...analytics.last7Days.map((item) => item.views || 0), 1);
+    return Math.max(
+      ...analytics.last7Days.map((item) => item.views || 0),
+      1
+    );
   }, [analytics.last7Days]);
 
-  const loadAnalytics = async () => {
+  const loadAnalytics = useCallback(async () => {
     try {
       setErrorMessage("");
 
@@ -93,10 +97,20 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [API_BASE_URL]);
 
   useEffect(() => {
-    loadAnalytics();
+    let isActive = true;
+
+    const initializeAnalytics = async () => {
+      await Promise.resolve();
+
+      if (isActive) {
+        await loadAnalytics();
+      }
+    };
+
+    initializeAnalytics();
 
     const todayInterval = setInterval(() => {
       loadAnalytics();
@@ -107,10 +121,11 @@ export default function AdminDashboard() {
     }, 60 * 60 * 1000);
 
     return () => {
+      isActive = false;
       clearInterval(todayInterval);
       clearInterval(fullAnalyticsInterval);
     };
-  }, []);
+  }, [loadAnalytics]);
 
   return (
     <div className="min-h-screen bg-slate-950 p-6 text-white">
@@ -134,7 +149,9 @@ export default function AdminDashboard() {
         </div>
 
         <div className="rounded-xl bg-slate-900 p-6 shadow">
-          <h2 className="mb-2 text-lg font-semibold">Unique Visitors Today</h2>
+          <h2 className="mb-2 text-lg font-semibold">
+            Unique Visitors Today
+          </h2>
           <p className="text-3xl font-bold text-emerald-400">
             {loading ? "..." : analytics.uniqueToday}
           </p>
@@ -148,7 +165,9 @@ export default function AdminDashboard() {
           <p className="text-3xl font-bold text-blue-400">
             {loading ? "..." : analytics.monthly}
           </p>
-          <p className="mt-2 text-sm text-slate-400">Updates every 1 hour</p>
+          <p className="mt-2 text-sm text-slate-400">
+            Updates every 1 hour
+          </p>
         </div>
 
         <div className="rounded-xl bg-slate-900 p-6 shadow">
@@ -156,14 +175,18 @@ export default function AdminDashboard() {
           <p className="text-3xl font-bold text-blue-400">
             {loading ? "..." : analytics.yearly}
           </p>
-          <p className="mt-2 text-sm text-slate-400">Updates every 1 hour</p>
+          <p className="mt-2 text-sm text-slate-400">
+            Updates every 1 hour
+          </p>
         </div>
       </div>
 
       <div className="mt-6 rounded-xl bg-slate-900 p-6 shadow">
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-semibold">Last 7 Days Visitors</h2>
+            <h2 className="text-lg font-semibold">
+              Last 7 Days Visitors
+            </h2>
             <p className="text-sm text-slate-400">
               Daily page view trend based on tracked visits
             </p>
@@ -175,9 +198,13 @@ export default function AdminDashboard() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-400">Loading visitor graph...</p>
+          <p className="text-sm text-slate-400">
+            Loading visitor graph...
+          </p>
         ) : analytics.last7Days.length === 0 ? (
-          <p className="text-sm text-slate-400">No graph data found.</p>
+          <p className="text-sm text-slate-400">
+            No graph data found.
+          </p>
         ) : (
           <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-5">
             <div className="mb-4 flex items-center justify-between">
@@ -221,7 +248,10 @@ export default function AdminDashboard() {
 
             <div className="mt-4 grid grid-cols-7 gap-4">
               {analytics.last7Days.map((item, index) => (
-                <div key={`${item.label}-${index}`} className="text-center">
+                <div
+                  key={`${item.label}-${index}`}
+                  className="text-center"
+                >
                   <p className="text-xs font-semibold text-slate-200">
                     {item.label}
                   </p>
@@ -243,15 +273,20 @@ export default function AdminDashboard() {
               Most visited pages based on tracked page views
             </p>
           </div>
+
           <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-300">
             Top 5
           </span>
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-400">Loading top pages...</p>
+          <p className="text-sm text-slate-400">
+            Loading top pages...
+          </p>
         ) : analytics.topPages.length === 0 ? (
-          <p className="text-sm text-slate-400">No page view data found.</p>
+          <p className="text-sm text-slate-400">
+            No page view data found.
+          </p>
         ) : (
           <div className="space-y-3">
             {analytics.topPages.map((page, index) => (
@@ -269,7 +304,7 @@ export default function AdminDashboard() {
                       {formatPathName(page._id)}
                     </p>
 
-                    <p className="mt-1 inline-flex max-w-full rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-400 break-all">
+                    <p className="mt-1 inline-flex max-w-full break-all rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-400">
                       {page._id || "/"}
                     </p>
                   </div>

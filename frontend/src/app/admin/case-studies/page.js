@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   deleteCaseStudy,
@@ -22,27 +23,51 @@ export default function AdminCaseStudiesPage() {
   const [errorMessage, setErrorMessage] = useState("");
 
   const sortItems = (items) => {
-    return [...items].sort((a, b) => Number(a.order) - Number(b.order));
+    return [...items].sort(
+      (a, b) => Number(a.order) - Number(b.order)
+    );
   };
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage("");
 
-    const res = await getAllCaseStudies();
+    try {
+      const res = await getAllCaseStudies();
 
-    if (res.success) {
-      setCaseStudies(sortItems(res.data));
-    } else {
-      setErrorMessage(res.message || "Case studies load failed.");
+      if (res.success) {
+        setCaseStudies(sortItems(res.data));
+      } else {
+        setErrorMessage(
+          res.message || "Case studies load failed."
+        );
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Something went wrong while loading case studies."
+      );
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    let isActive = true;
+
+    const initializeCaseStudies = async () => {
+      await Promise.resolve();
+
+      if (isActive) {
+        await loadData();
+      }
+    };
+
+    initializeCaseStudies();
+
+    return () => {
+      isActive = false;
+    };
+  }, [loadData]);
 
   const handleToggleVisibility = async (item) => {
     if (isUpdatingAction) return;
@@ -50,17 +75,25 @@ export default function AdminCaseStudiesPage() {
     setIsUpdatingAction(true);
     setErrorMessage("");
 
-    const res = await updateCaseStudy(item._id, {
-      isVisible: !item.isVisible,
-    });
+    try {
+      const res = await updateCaseStudy(item._id, {
+        isVisible: !item.isVisible,
+      });
 
-    if (res.success) {
-      await loadData();
-    } else {
-      setErrorMessage(res.message || "Visibility update failed.");
+      if (res.success) {
+        await loadData();
+      } else {
+        setErrorMessage(
+          res.message || "Visibility update failed."
+        );
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Visibility update failed."
+      );
+    } finally {
+      setIsUpdatingAction(false);
     }
-
-    setIsUpdatingAction(false);
   };
 
   const handleToggleFeatured = async (item) => {
@@ -69,17 +102,25 @@ export default function AdminCaseStudiesPage() {
     setIsUpdatingAction(true);
     setErrorMessage("");
 
-    const res = await updateCaseStudy(item._id, {
-      featured: !item.featured,
-    });
+    try {
+      const res = await updateCaseStudy(item._id, {
+        featured: !item.featured,
+      });
 
-    if (res.success) {
-      await loadData();
-    } else {
-      setErrorMessage(res.message || "Featured update failed.");
+      if (res.success) {
+        await loadData();
+      } else {
+        setErrorMessage(
+          res.message || "Featured update failed."
+        );
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Featured update failed."
+      );
+    } finally {
+      setIsUpdatingAction(false);
     }
-
-    setIsUpdatingAction(false);
   };
 
   const handleOrderChange = async (item, value) => {
@@ -88,21 +129,29 @@ export default function AdminCaseStudiesPage() {
     setIsUpdatingAction(true);
     setErrorMessage("");
 
-    const total = caseStudies.length;
-    let newOrder = Number(value);
+    try {
+      const total = caseStudies.length;
+      let newOrder = Number(value);
 
-    if (!newOrder || newOrder < 1) newOrder = 1;
-    if (newOrder > total) newOrder = total;
+      if (!newOrder || newOrder < 1) newOrder = 1;
+      if (newOrder > total) newOrder = total;
 
-    const res = await updateCaseStudyOrder(item._id, newOrder);
+      const res = await updateCaseStudyOrder(item._id, newOrder);
 
-    if (res.success) {
-      setCaseStudies(sortItems(res.data));
-    } else {
-      setErrorMessage(res.message || "Order update failed.");
+      if (res.success) {
+        setCaseStudies(sortItems(res.data));
+      } else {
+        setErrorMessage(
+          res.message || "Order update failed."
+        );
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Order update failed."
+      );
+    } finally {
+      setIsUpdatingAction(false);
     }
-
-    setIsUpdatingAction(false);
   };
 
   const openDeleteModal = (item) => {
@@ -128,18 +177,23 @@ export default function AdminCaseStudiesPage() {
     setIsDeleting(true);
     setErrorMessage("");
 
-    const res = await deleteCaseStudy(deleteModal.item._id);
+    try {
+      const res = await deleteCaseStudy(deleteModal.item._id);
 
-    if (res.success) {
-      await loadData();
+      if (res.success) {
+        await loadData();
+        setDeleteModal({ isOpen: false, item: null });
+        setSuccessModal(true);
+      } else {
+        setErrorMessage(res.message || "Delete failed.");
+        setDeleteModal({ isOpen: false, item: null });
+      }
+    } catch (error) {
+      setErrorMessage(error.message || "Delete failed.");
       setDeleteModal({ isOpen: false, item: null });
-      setSuccessModal(true);
-    } else {
-      setErrorMessage(res.message || "Delete failed.");
-      setDeleteModal({ isOpen: false, item: null });
+    } finally {
+      setIsDeleting(false);
     }
-
-    setIsDeleting(false);
   };
 
   const closeSuccessModal = () => {
@@ -188,7 +242,9 @@ export default function AdminCaseStudiesPage() {
           {isLoading ? (
             <p className="text-sm text-slate-400">Loading...</p>
           ) : caseStudies.length === 0 ? (
-            <p className="text-sm text-slate-400">No case studies found.</p>
+            <p className="text-sm text-slate-400">
+              No case studies found.
+            </p>
           ) : (
             caseStudies.map((item) => (
               <div
@@ -222,7 +278,9 @@ export default function AdminCaseStudiesPage() {
                 <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
                   <select
                     value={item.order}
-                    onChange={(e) => handleOrderChange(item, e.target.value)}
+                    onChange={(e) =>
+                      handleOrderChange(item, e.target.value)
+                    }
                     disabled={isUpdatingAction}
                     className="h-10 min-w-0 rounded-lg border border-white/10 bg-slate-700 px-3 text-sm text-white outline-none sm:w-20"
                   >
@@ -234,26 +292,31 @@ export default function AdminCaseStudiesPage() {
                   </select>
 
                   <button
+                    type="button"
                     onClick={() => handleToggleVisibility(item)}
                     disabled={isUpdatingAction}
                     className={`h-10 min-w-0 rounded-lg px-2 text-xs font-semibold sm:px-4 sm:text-sm ${
-                      item.isVisible ? "bg-green-600" : "bg-red-600"
+                      item.isVisible
+                        ? "bg-green-600"
+                        : "bg-red-600"
                     }`}
                   >
                     {item.isVisible ? "Visible" : "Hidden"}
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleToggleFeatured(item)}
                     disabled={isUpdatingAction}
                     className={`h-10 min-w-0 rounded-lg px-2 text-xs font-semibold sm:px-4 sm:text-sm ${
-                      item.featured ? "bg-blue-600" : "bg-gray-600"
+                      item.featured
+                        ? "bg-blue-600"
+                        : "bg-gray-600"
                     }`}
                   >
                     {item.featured ? "Featured" : "Not Featured"}
                   </button>
 
-                  {/* ✅ VIEW BUTTON */}
                   <Link
                     href={`/case-studies/${item.slug}`}
                     className="flex h-10 min-w-0 items-center justify-center rounded-lg bg-indigo-600 px-2 text-xs font-semibold text-white hover:bg-indigo-700 sm:px-4 sm:text-sm"
@@ -269,6 +332,7 @@ export default function AdminCaseStudiesPage() {
                   </Link>
 
                   <button
+                    type="button"
                     onClick={() => openDeleteModal(item)}
                     disabled={isUpdatingAction}
                     className="h-10 min-w-0 rounded-lg bg-red-600 px-2 text-xs font-semibold text-white hover:bg-red-700 sm:px-4 sm:text-sm"
@@ -282,7 +346,6 @@ export default function AdminCaseStudiesPage() {
         </div>
       </div>
 
-      {/* DELETE MODAL */}
       {deleteModal.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden bg-black/70 px-4 backdrop-blur">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-xl sm:p-6">
@@ -292,7 +355,7 @@ export default function AdminCaseStudiesPage() {
 
             <p className="mt-3 text-sm text-slate-400">
               Are you sure you want to delete{" "}
-              <span className="text-white font-medium">
+              <span className="font-medium text-white">
                 {deleteModal.item?.title}
               </span>
               ?
@@ -300,6 +363,7 @@ export default function AdminCaseStudiesPage() {
 
             <div className="mt-6 flex justify-end gap-3">
               <button
+                type="button"
                 onClick={closeDeleteModal}
                 disabled={isDeleting}
                 className="rounded-lg bg-gray-700 px-4 py-2 text-sm text-white"
@@ -308,6 +372,7 @@ export default function AdminCaseStudiesPage() {
               </button>
 
               <button
+                type="button"
                 onClick={confirmDelete}
                 disabled={isDeleting}
                 className="rounded-lg bg-red-600 px-4 py-2 text-sm text-white"
@@ -319,7 +384,6 @@ export default function AdminCaseStudiesPage() {
         </div>
       )}
 
-      {/* SUCCESS MODAL */}
       {successModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden bg-black/70 px-4 backdrop-blur">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-xl sm:p-6">
@@ -333,6 +397,7 @@ export default function AdminCaseStudiesPage() {
 
             <div className="mt-6 flex justify-end">
               <button
+                type="button"
                 onClick={closeSuccessModal}
                 className="rounded-lg bg-blue-600 px-5 py-2 text-sm text-white"
               >

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -29,20 +29,24 @@ export default function AdminExperiencePage() {
   const sortExperiences = (items) =>
     [...items].sort((a, b) => Number(a.order) - Number(b.order));
 
-  const loadExperiences = async () => {
+  const loadExperiences = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage("");
 
-    const res = await getAllExperiences();
+    try {
+      const res = await getAllExperiences();
 
-    if (res.success) {
-      setExperiences(sortExperiences(res.data || []));
-    } else {
-      setErrorMessage(res.message || "Experiences load failed.");
+      if (res.success) {
+        setExperiences(sortExperiences(res.data || []));
+      } else {
+        setErrorMessage(res.message || "Experiences load failed.");
+      }
+    } catch (error) {
+      setErrorMessage("Could not load experience records.");
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
-  };
+  }, []);
 
   // Experience order management is handled separately.
   const handleOrderChange = useExperienceOrder({
@@ -55,8 +59,22 @@ export default function AdminExperiencePage() {
   });
 
   useEffect(() => {
-    loadExperiences();
-  }, []);
+    let isActive = true;
+
+    const initializeExperiences = async () => {
+      await Promise.resolve();
+
+      if (isActive) {
+        await loadExperiences();
+      }
+    };
+
+    initializeExperiences();
+
+    return () => {
+      isActive = false;
+    };
+  }, [loadExperiences]);
 
   const handleToggleVisibility = async (experience) => {
     if (isUpdatingAction) return;
@@ -64,17 +82,21 @@ export default function AdminExperiencePage() {
     setIsUpdatingAction(true);
     setErrorMessage("");
 
-    const res = await updateExperience(experience._id, {
-      isVisible: !experience.isVisible,
-    });
+    try {
+      const res = await updateExperience(experience._id, {
+        isVisible: !experience.isVisible,
+      });
 
-    if (res.success) {
-      await loadExperiences();
-    } else {
-      setErrorMessage(res.message || "Visibility update failed.");
+      if (res.success) {
+        await loadExperiences();
+      } else {
+        setErrorMessage(res.message || "Visibility update failed.");
+      }
+    } catch (error) {
+      setErrorMessage("Visibility update failed. Please try again.");
+    } finally {
+      setIsUpdatingAction(false);
     }
-
-    setIsUpdatingAction(false);
   };
 
   const openDeleteModal = (experience) => {
@@ -93,18 +115,23 @@ export default function AdminExperiencePage() {
     setIsDeleting(true);
     setErrorMessage("");
 
-    const res = await deleteExperience(deleteModal.experience._id);
+    try {
+      const res = await deleteExperience(deleteModal.experience._id);
 
-    if (res.success) {
+      if (res.success) {
+        setDeleteModal({ isOpen: false, experience: null });
+        await loadExperiences();
+        setSuccessModal(true);
+      } else {
+        setErrorMessage(res.message || "Experience delete failed.");
+        setDeleteModal({ isOpen: false, experience: null });
+      }
+    } catch (error) {
+      setErrorMessage("Experience delete failed. Please try again.");
       setDeleteModal({ isOpen: false, experience: null });
-      await loadExperiences();
-      setSuccessModal(true);
-    } else {
-      setErrorMessage(res.message || "Experience delete failed.");
-      setDeleteModal({ isOpen: false, experience: null });
+    } finally {
+      setIsDeleting(false);
     }
-
-    setIsDeleting(false);
   };
 
   const formatDate = (date) => {

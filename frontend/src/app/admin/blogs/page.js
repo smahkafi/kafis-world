@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   deleteBlog,
@@ -12,34 +13,59 @@ import {
 export default function AdminBlogsPage() {
   const [blogs, setBlogs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [deleteModal, setDeleteModal] = useState({ isOpen: false, item: null });
+  const [deleteModal, setDeleteModal] = useState({
+    isOpen: false,
+    item: null,
+  });
   const [successModal, setSuccessModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isUpdatingAction, setIsUpdatingAction] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   const sortItems = (items) => {
-    return [...items].sort((a, b) => Number(a.order) - Number(b.order));
+    return [...items].sort(
+      (a, b) => Number(a.order) - Number(b.order)
+    );
   };
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage("");
 
-    const res = await getAllBlogs();
+    try {
+      const res = await getAllBlogs();
 
-    if (res.success) {
-      setBlogs(sortItems(res.data));
-    } else {
-      setErrorMessage(res.message || "Blogs load failed.");
+      if (res.success) {
+        setBlogs(sortItems(res.data));
+      } else {
+        setErrorMessage(res.message || "Blogs load failed.");
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Something went wrong while loading blogs."
+      );
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, []);
+  let isActive = true;
+
+  const initializeBlogs = async () => {
+    await Promise.resolve();
+
+    if (isActive) {
+      await loadData();
+    }
+  };
+
+  initializeBlogs();
+
+  return () => {
+    isActive = false;
+  };
+}, [loadData]);
 
   const handleToggleVisibility = async (item) => {
     if (isUpdatingAction) return;
@@ -47,17 +73,23 @@ export default function AdminBlogsPage() {
     setIsUpdatingAction(true);
     setErrorMessage("");
 
-    const res = await updateBlog(item._id, {
-      isVisible: !item.isVisible,
-    });
+    try {
+      const res = await updateBlog(item._id, {
+        isVisible: !item.isVisible,
+      });
 
-    if (res.success) {
-      await loadData();
-    } else {
-      setErrorMessage(res.message || "Visibility update failed.");
+      if (res.success) {
+        await loadData();
+      } else {
+        setErrorMessage(res.message || "Visibility update failed.");
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Visibility update failed."
+      );
+    } finally {
+      setIsUpdatingAction(false);
     }
-
-    setIsUpdatingAction(false);
   };
 
   const handleToggleFeatured = async (item) => {
@@ -66,17 +98,23 @@ export default function AdminBlogsPage() {
     setIsUpdatingAction(true);
     setErrorMessage("");
 
-    const res = await updateBlog(item._id, {
-      featured: !item.featured,
-    });
+    try {
+      const res = await updateBlog(item._id, {
+        featured: !item.featured,
+      });
 
-    if (res.success) {
-      await loadData();
-    } else {
-      setErrorMessage(res.message || "Featured update failed.");
+      if (res.success) {
+        await loadData();
+      } else {
+        setErrorMessage(res.message || "Featured update failed.");
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Featured update failed."
+      );
+    } finally {
+      setIsUpdatingAction(false);
     }
-
-    setIsUpdatingAction(false);
   };
 
   const handleOrderChange = async (item, value) => {
@@ -85,21 +123,27 @@ export default function AdminBlogsPage() {
     setIsUpdatingAction(true);
     setErrorMessage("");
 
-    const totalBlogs = blogs.length;
-    let newOrder = Number(value);
+    try {
+      const totalBlogs = blogs.length;
+      let newOrder = Number(value);
 
-    if (!newOrder || newOrder < 1) newOrder = 1;
-    if (newOrder > totalBlogs) newOrder = totalBlogs;
+      if (!newOrder || newOrder < 1) newOrder = 1;
+      if (newOrder > totalBlogs) newOrder = totalBlogs;
 
-    const res = await updateBlogOrder(item._id, newOrder);
+      const res = await updateBlogOrder(item._id, newOrder);
 
-    if (res.success) {
-      setBlogs(sortItems(res.data));
-    } else {
-      setErrorMessage(res.message || "Blog order update failed.");
+      if (res.success) {
+        setBlogs(sortItems(res.data));
+      } else {
+        setErrorMessage(res.message || "Blog order update failed.");
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Blog order update failed."
+      );
+    } finally {
+      setIsUpdatingAction(false);
     }
-
-    setIsUpdatingAction(false);
   };
 
   const openDeleteModal = (item) => {
@@ -118,18 +162,23 @@ export default function AdminBlogsPage() {
     setIsDeleting(true);
     setErrorMessage("");
 
-    const res = await deleteBlog(deleteModal.item._id);
+    try {
+      const res = await deleteBlog(deleteModal.item._id);
 
-    if (res.success) {
-      await loadData();
+      if (res.success) {
+        await loadData();
+        setDeleteModal({ isOpen: false, item: null });
+        setSuccessModal(true);
+      } else {
+        setErrorMessage(res.message || "Delete failed.");
+        setDeleteModal({ isOpen: false, item: null });
+      }
+    } catch (error) {
+      setErrorMessage(error.message || "Delete failed.");
       setDeleteModal({ isOpen: false, item: null });
-      setSuccessModal(true);
-    } else {
-      setErrorMessage(res.message || "Delete failed.");
-      setDeleteModal({ isOpen: false, item: null });
+    } finally {
+      setIsDeleting(false);
     }
-
-    setIsDeleting(false);
   };
 
   return (
@@ -166,13 +215,19 @@ export default function AdminBlogsPage() {
 
         <div className="w-full space-y-4 rounded-2xl border border-white/10 bg-slate-900/80 p-3 shadow-2xl shadow-black/20 sm:p-6">
           <div className="border-b border-white/10 pb-4">
-            <h2 className="text-lg font-semibold sm:text-xl">Blog List</h2>
+            <h2 className="text-lg font-semibold sm:text-xl">
+              Blog List
+            </h2>
           </div>
 
           {isLoading ? (
-            <p className="text-sm text-slate-400">Loading blogs...</p>
+            <p className="text-sm text-slate-400">
+              Loading blogs...
+            </p>
           ) : blogs.length === 0 ? (
-            <p className="text-sm text-slate-400">No blogs found.</p>
+            <p className="text-sm text-slate-400">
+              No blogs found.
+            </p>
           ) : (
             blogs.map((item) => (
               <div
@@ -214,7 +269,9 @@ export default function AdminBlogsPage() {
                 <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
                   <select
                     value={item.order}
-                    onChange={(e) => handleOrderChange(item, e.target.value)}
+                    onChange={(e) =>
+                      handleOrderChange(item, e.target.value)
+                    }
                     disabled={isUpdatingAction}
                     className="h-10 min-w-0 rounded-lg border border-white/10 bg-slate-700 px-3 text-sm text-white outline-none sm:w-20"
                   >
@@ -280,7 +337,9 @@ export default function AdminBlogsPage() {
       {deleteModal.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden bg-black/70 px-4 backdrop-blur">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-xl sm:p-6">
-            <h2 className="text-xl font-semibold text-white">Delete Blog</h2>
+            <h2 className="text-xl font-semibold text-white">
+              Delete Blog
+            </h2>
 
             <p className="mt-3 break-words text-sm leading-6 text-slate-400">
               Are you sure you want to delete{" "}
@@ -316,7 +375,9 @@ export default function AdminBlogsPage() {
       {successModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden bg-black/70 px-4 backdrop-blur">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-xl sm:p-6">
-            <h2 className="text-xl font-semibold text-white">Blog Deleted</h2>
+            <h2 className="text-xl font-semibold text-white">
+              Blog Deleted
+            </h2>
 
             <p className="mt-3 text-sm leading-6 text-slate-400">
               Blog has been deleted successfully.

@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
@@ -47,7 +48,7 @@ export default function AdminCVPage() {
   const [confirmModal, setConfirmModal] = useState(null);
   const [successModal, setSuccessModal] = useState("");
 
-  async function fetchCVs() {
+  const fetchCVs = useCallback(async () => {
     try {
       const res = await fetch(`${API_BASE}/cv`, {
         cache: "no-store",
@@ -61,11 +62,25 @@ export default function AdminCVPage() {
     } catch (error) {
       console.error("Failed to fetch CV list:", error);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    fetchCVs();
-  }, []);
+    let isActive = true;
+
+    const initializeCVs = async () => {
+      await Promise.resolve();
+
+      if (isActive) {
+        await fetchCVs();
+      }
+    };
+
+    initializeCVs();
+
+    return () => {
+      isActive = false;
+    };
+  }, [fetchCVs]);
 
   function getCVByType(type) {
     return cvList.find((cv) => cv.type === type);
@@ -108,10 +123,10 @@ export default function AdminCVPage() {
       }
     } catch (error) {
       console.error("Upload error:", error);
+    } finally {
+      setLoading(false);
+      setConfirmModal(null);
     }
-
-    setLoading(false);
-    setConfirmModal(null);
   }
 
   async function setFeaturedCV(id) {
@@ -130,10 +145,10 @@ export default function AdminCVPage() {
       }
     } catch (error) {
       console.error("Feature error:", error);
+    } finally {
+      setLoading(false);
+      setConfirmModal(null);
     }
-
-    setLoading(false);
-    setConfirmModal(null);
   }
 
   return (
@@ -142,7 +157,9 @@ export default function AdminCVPage() {
         <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">
           Admin Panel
         </p>
+
         <h1 className="mt-3 text-3xl font-bold">CV Management</h1>
+
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
           Upload, replace, view, and feature one CV for the homepage download
           button.
@@ -198,6 +215,7 @@ export default function AdminCVPage() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">
                     Current Uploaded CV
                   </p>
+
                   <p className="mt-1 break-all text-sm text-slate-300">
                     {cv.fileUrl?.split("/").pop()}
                   </p>
@@ -210,6 +228,7 @@ export default function AdminCVPage() {
                     <p className="text-sm font-semibold text-white">
                       Upload PDF CV
                     </p>
+
                     <p className="mt-1 text-xs text-slate-500">
                       Choose a PDF file. Uploading a new file will replace the
                       previous CV.
@@ -225,6 +244,7 @@ export default function AdminCVPage() {
                   <span className="text-sm font-semibold text-cyan-300">
                     Click to choose CV file
                   </span>
+
                   <span className="mt-1 text-xs text-slate-500">
                     Maximum file size: 2MB
                   </span>
@@ -233,7 +253,10 @@ export default function AdminCVPage() {
                     type="file"
                     accept="application/pdf"
                     onChange={(e) =>
-                      handleFileChange(item.value, e.target.files?.[0] || null)
+                      handleFileChange(
+                        item.value,
+                        e.target.files?.[0] || null
+                      )
                     }
                     className="hidden"
                   />
@@ -243,6 +266,7 @@ export default function AdminCVPage() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Selected File
                   </p>
+
                   <p className="mt-1 break-all text-sm text-slate-300">
                     {selectedFile ? selectedFile.name : "No file selected"}
                   </p>
@@ -309,6 +333,7 @@ export default function AdminCVPage() {
             <h3 className="text-xl font-bold text-white">
               {confirmModal.title}
             </h3>
+
             <p className="mt-3 text-sm leading-6 text-slate-400">
               {confirmModal.message}
             </p>
@@ -347,7 +372,10 @@ export default function AdminCVPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-sm rounded-3xl border border-slate-800 bg-slate-950 p-6 text-center shadow-2xl">
             <h3 className="text-xl font-bold text-white">Success</h3>
-            <p className="mt-3 text-sm text-slate-400">{successModal}</p>
+
+            <p className="mt-3 text-sm text-slate-400">
+              {successModal}
+            </p>
 
             <button
               type="button"

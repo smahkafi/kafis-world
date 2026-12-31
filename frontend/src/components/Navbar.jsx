@@ -89,6 +89,8 @@ export default function Navbar() {
   const router = useRouter();
 
   useEffect(() => {
+    let isActive = true;
+
     const fetchNavbarData = async () => {
       try {
         const sectionsRes = await fetch(
@@ -96,19 +98,28 @@ export default function Navbar() {
         );
         const sectionsData = await sectionsRes.json();
 
-        setSections(getMergedSections(sectionsData?.data?.value || []));
-
         const settingsRes = await fetch(`${API_BASE}/settings/public`);
         const settingsData = await settingsRes.json();
 
-        setLogoUrl(settingsData?.data?.logo_url || "");
-      } catch (error) {
-        setSections(defaultSections);
-        setLogoUrl("");
+        if (isActive) {
+          setSections(
+            getMergedSections(sectionsData?.data?.value || [])
+          );
+          setLogoUrl(settingsData?.data?.logo_url || "");
+        }
+      } catch {
+        if (isActive) {
+          setSections(defaultSections);
+          setLogoUrl("");
+        }
       }
     };
 
     fetchNavbarData();
+
+    return () => {
+      isActive = false;
+    };
   }, []);
 
   const goToHome = () => {
@@ -153,7 +164,7 @@ export default function Navbar() {
               />
             ) : (
               <span className="block text-xl font-extrabold tracking-tight text-white md:text-2xl">
-                Kafi<span className="text-blue-400">'s</span> World
+                Kafi<span className="text-blue-400">&apos;s</span> World
               </span>
             )}
           </button>

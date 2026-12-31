@@ -19,16 +19,10 @@ export default function EducationCertifications({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!showEducation && !showCertifications) {
-      setLoading(false);
-      return;
-    }
+    let isActive = true;
 
     const fetchData = async () => {
       try {
-        setLoading(true);
-        setError("");
-
         const [educationResponse, certificationResponse] =
           await Promise.all([
             showEducation
@@ -38,6 +32,8 @@ export default function EducationCertifications({
               ? getPublicCertifications()
               : Promise.resolve({ success: true, data: [] }),
           ]);
+
+        if (!isActive) return;
 
         if (showEducation) {
           if (educationResponse?.success) {
@@ -65,14 +61,22 @@ export default function EducationCertifications({
           }
         }
       } catch (err) {
-        console.error("Education & Certifications fetch error:", err);
-        setError("Unable to load education and certifications.");
+        if (isActive) {
+          console.error("Education & Certifications fetch error:", err);
+          setError("Unable to load education and certifications.");
+        }
       } finally {
-        setLoading(false);
+        if (isActive) {
+          setLoading(false);
+        }
       }
     };
 
     fetchData();
+
+    return () => {
+      isActive = false;
+    };
   }, [showEducation, showCertifications]);
 
   if (!showEducation && !showCertifications) {
@@ -111,10 +115,7 @@ export default function EducationCertifications({
     activeTab === "certifications" && showCertifications;
 
   return (
-    <section
-      id="education-certifications"
-      className="py-20"
-    >
+    <section id="education-certifications" className="py-20">
       <Container>
         <div className="mb-12 text-center">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-cyan-400">

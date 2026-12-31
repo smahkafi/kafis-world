@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   deleteProject,
@@ -25,24 +26,42 @@ export default function AdminProjectsPage() {
     return [...items].sort((a, b) => Number(a.order) - Number(b.order));
   };
 
-  const loadProjects = async () => {
+  const loadProjects = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage("");
 
-    const res = await getAllProjects();
+    try {
+      const res = await getAllProjects();
 
-    if (res.success) {
-      setProjects(sortProjects(res.data));
-    } else {
-      setErrorMessage(res.message || "Projects load failed.");
+      if (res.success) {
+        setProjects(sortProjects(res.data));
+      } else {
+        setErrorMessage(res.message || "Projects load failed.");
+      }
+    } catch (error) {
+      setErrorMessage(error.message || "Projects load failed.");
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    loadProjects();
-  }, []);
+    let isActive = true;
+
+    const initializeProjects = async () => {
+      await Promise.resolve();
+
+      if (isActive) {
+        await loadProjects();
+      }
+    };
+
+    initializeProjects();
+
+    return () => {
+      isActive = false;
+    };
+  }, [loadProjects]);
 
   const handleToggleVisibility = async (project) => {
     if (isUpdatingAction) return;
@@ -50,17 +69,23 @@ export default function AdminProjectsPage() {
     setIsUpdatingAction(true);
     setErrorMessage("");
 
-    const res = await updateProject(project._id, {
-      isVisible: !project.isVisible,
-    });
+    try {
+      const res = await updateProject(project._id, {
+        isVisible: !project.isVisible,
+      });
 
-    if (res.success) {
-      await loadProjects();
-    } else {
-      setErrorMessage(res.message || "Project visibility update failed.");
+      if (res.success) {
+        await loadProjects();
+      } else {
+        setErrorMessage(res.message || "Project visibility update failed.");
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Project visibility update failed."
+      );
+    } finally {
+      setIsUpdatingAction(false);
     }
-
-    setIsUpdatingAction(false);
   };
 
   const handleToggleFeatured = async (project) => {
@@ -69,17 +94,23 @@ export default function AdminProjectsPage() {
     setIsUpdatingAction(true);
     setErrorMessage("");
 
-    const res = await updateProject(project._id, {
-      featured: !project.featured,
-    });
+    try {
+      const res = await updateProject(project._id, {
+        featured: !project.featured,
+      });
 
-    if (res.success) {
-      await loadProjects();
-    } else {
-      setErrorMessage(res.message || "Project featured update failed.");
+      if (res.success) {
+        await loadProjects();
+      } else {
+        setErrorMessage(res.message || "Project featured update failed.");
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Project featured update failed."
+      );
+    } finally {
+      setIsUpdatingAction(false);
     }
-
-    setIsUpdatingAction(false);
   };
 
   const handleOrderChange = async (project, value) => {
@@ -94,15 +125,21 @@ export default function AdminProjectsPage() {
     if (!newOrder || newOrder < 1) newOrder = 1;
     if (newOrder > totalProjects) newOrder = totalProjects;
 
-    const res = await updateProjectOrder(project._id, newOrder);
+    try {
+      const res = await updateProjectOrder(project._id, newOrder);
 
-    if (res.success) {
-      setProjects(sortProjects(res.data));
-    } else {
-      setErrorMessage(res.message || "Project order update failed.");
+      if (res.success) {
+        setProjects(sortProjects(res.data));
+      } else {
+        setErrorMessage(res.message || "Project order update failed.");
+      }
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Project order update failed."
+      );
+    } finally {
+      setIsUpdatingAction(false);
     }
-
-    setIsUpdatingAction(false);
   };
 
   const openDeleteModal = (project) => {
@@ -128,24 +165,36 @@ export default function AdminProjectsPage() {
     setIsDeleting(true);
     setErrorMessage("");
 
-    const res = await deleteProject(deleteModal.project._id);
+    try {
+      const res = await deleteProject(deleteModal.project._id);
 
-    if (res.success) {
-      await loadProjects();
+      if (res.success) {
+        await loadProjects();
+
+        setDeleteModal({
+          isOpen: false,
+          project: null,
+        });
+
+        setSuccessModal(true);
+      } else {
+        setErrorMessage(res.message || "Project delete failed.");
+
+        setDeleteModal({
+          isOpen: false,
+          project: null,
+        });
+      }
+    } catch (error) {
+      setErrorMessage(error.message || "Project delete failed.");
+
       setDeleteModal({
         isOpen: false,
         project: null,
       });
-      setSuccessModal(true);
-    } else {
-      setErrorMessage(res.message || "Project delete failed.");
-      setDeleteModal({
-        isOpen: false,
-        project: null,
-      });
+    } finally {
+      setIsDeleting(false);
     }
-
-    setIsDeleting(false);
   };
 
   const closeSuccessModal = () => {
@@ -186,7 +235,9 @@ export default function AdminProjectsPage() {
 
         <div className="w-full space-y-4 rounded-2xl border border-white/10 bg-slate-900/80 p-3 shadow-2xl shadow-black/20 sm:p-6">
           <div className="border-b border-white/10 pb-4">
-            <h2 className="text-lg font-semibold sm:text-xl">Project List</h2>
+            <h2 className="text-lg font-semibold sm:text-xl">
+              Project List
+            </h2>
           </div>
 
           {isLoading ? (
@@ -226,14 +277,18 @@ export default function AdminProjectsPage() {
 
                   <div
                     className="mt-2 line-clamp-3 max-w-full break-words text-sm leading-6 text-slate-400"
-                    dangerouslySetInnerHTML={{ __html: project.description }}
+                    dangerouslySetInnerHTML={{
+                      __html: project.description,
+                    }}
                   />
                 </div>
 
                 <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
                   <select
                     value={project.order}
-                    onChange={(e) => handleOrderChange(project, e.target.value)}
+                    onChange={(e) =>
+                      handleOrderChange(project, e.target.value)
+                    }
                     disabled={isUpdatingAction}
                     className="h-10 min-w-0 rounded-lg border border-white/10 bg-slate-700 px-3 text-sm text-white outline-none sm:w-20"
                   >
@@ -264,7 +319,6 @@ export default function AdminProjectsPage() {
                     {project.featured ? "Featured" : "Not Featured"}
                   </button>
 
-                  {/* 🔥 VIEW BUTTON */}
                   <Link
                     href={`/projects/${project.slug}`}
                     target="_blank"

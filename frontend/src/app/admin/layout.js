@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -7,35 +8,50 @@ import { usePathname, useRouter } from "next/navigation";
 export default function AdminLayout({ children }) {
   const pathname = usePathname();
   const router = useRouter();
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   const menu = [
-  { name: "Dashboard", path: "/admin" },
-  { name: "Projects", path: "/admin/projects" },
-  { name: "Experience", path: "/admin/experience" },
-  { name: "Education", path: "/admin/education" },
-  { name: "Certifications", path: "/admin/certifications" },
-  { name: "Case Studies", path: "/admin/case-studies" },
-  { name: "Blogs", path: "/admin/blogs" },
-  { name: "CV Management", path: "/admin/cv" },
-  { name: "Users", path: "/admin/users" },
-  { name: "Leads", path: "/admin/leads" },
-  { name: "Hero Settings", path: "/admin/settings/home/hero" },
-  { name: "About Settings", path: "/admin/settings/home/about" },
-  { name: "Contact Settings", path: "/admin/settings/home/contact" },
-  { name: "Settings", path: "/admin/settings" },
-];
+    { name: "Dashboard", path: "/admin" },
+    { name: "Projects", path: "/admin/projects" },
+    { name: "Experience", path: "/admin/experience" },
+    { name: "Education", path: "/admin/education" },
+    { name: "Certifications", path: "/admin/certifications" },
+    { name: "Case Studies", path: "/admin/case-studies" },
+    { name: "Blogs", path: "/admin/blogs" },
+    { name: "CV Management", path: "/admin/cv" },
+    { name: "Users", path: "/admin/users" },
+    { name: "Leads", path: "/admin/leads" },
+    { name: "Hero Settings", path: "/admin/settings/home/hero" },
+    { name: "About Settings", path: "/admin/settings/home/about" },
+    { name: "Contact Settings", path: "/admin/settings/home/contact" },
+    { name: "Settings", path: "/admin/settings" },
+  ];
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    let isActive = true;
 
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
+    const checkAdminAccess = async () => {
+      await Promise.resolve();
 
-    setIsCheckingAuth(false);
+      if (!isActive) return;
+
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
+
+      setIsCheckingAuth(false);
+    };
+
+    checkAdminAccess();
+
+    return () => {
+      isActive = false;
+    };
   }, [router]);
 
   const handleLogout = () => {
@@ -50,7 +66,10 @@ export default function AdminLayout({ children }) {
           return pathname === "/admin";
         }
 
-        return pathname === item.path || pathname.startsWith(`${item.path}/`);
+        return (
+          pathname === item.path ||
+          pathname.startsWith(`${item.path}/`)
+        );
       })
       .sort((a, b) => b.path.length - a.path.length)[0]?.path || "";
 
@@ -109,7 +128,9 @@ export default function AdminLayout({ children }) {
           </div>
         </aside>
 
-        <main className="min-h-screen flex-1 p-6">{children}</main>
+        <main className="min-h-screen flex-1 p-6">
+          {children}
+        </main>
       </div>
     </div>
   );
